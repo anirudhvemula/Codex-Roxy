@@ -1,19 +1,59 @@
-# Codex-Roxy
+# Codex-Roxy 🐾
 
-<img src="assets/Roxy.gif" alt="Roxy, a golden Labrador puppy wearing teal headphones" width="144" align="right">
+<img src="assets/Roxy.gif" alt="Roxy, a golden Labrador puppy in teal headphones, waving a paw" width="160" align="right">
 
-Roxy is a small, always-on-top Windows widget that shows your Codex usage. He waves when you hover over him and remembers where you drag him.
+**Sit. Stay. Fetch my rate limits.**
 
-Each meter shows the percentage used, the percentage left, and the time until reset. The bars represent the remaining allowance. Hover over a meter for the exact reset time in your local time zone.
+I asked Codex to build me a dog who could fetch my remaining Codex allowance.
 
-## Download for Windows
+By the time he learned, there was considerably less to fetch.
 
-Use 64-bit Windows 10 or 11 with .NET Framework 4.8 and the Microsoft Store version of the Codex desktop app. Open Codex and sign in before first use.
+Roxy is a little Windows desktop companion who keeps your **five-hour and weekly Codex usage** in sight. He shows how much you’ve used, how much you have left, and exactly how long until each limit resets.
 
-- **[Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi)** — Install for your Windows account, add a Start menu shortcut, and choose whether to start Roxy at sign-in. Select **Open Roxy** on the last screen to launch him.
-- **[Portable Roxy.exe](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe)** — Save the file anywhere and double-click it. You can use the portable version without adding a startup shortcut.
+**[Download the Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi)** · [Get the portable EXE](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) · [View releases and checksums](https://github.com/anirudhvemula/Codex-Roxy/releases/latest)
 
-Choose one download. Close any running copy before updating. Both files are unsigned, so Windows may show an unknown publisher warning. The [release page](https://github.com/anirudhvemula/Codex-Roxy/releases/latest) includes SHA-256 checksums.
+<br clear="right">
+
+## Bring Roxy home
+
+You’ll need Windows 10 or 11 (x64), .NET Framework 4.8 or later, and the Microsoft Store version of the Codex desktop app. Open Codex and sign in first.
+
+| Pick one | What happens |
+| --- | --- |
+| [Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi) | Adds Roxy to your Start menu. Choose whether he starts at sign-in, then select **Open Roxy** on the last screen. |
+| [Portable Roxy.exe](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) | Save it and double-click. No installation or startup shortcut. Ideal for fostering. |
+
+Close any running copy before updating. Both downloads are unsigned, so Windows may show an unknown publisher warning. You can check either file against [SHA256SUMS.txt](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt).
+
+## Tricks he knows
+
+| Command | How to give it | What Roxy does |
+| --- | --- | --- |
+| **Fetch** | Click **↻** | Checks your Codex usage immediately. He also fetches it every minute and when a timer expires. |
+| **Stay** | Drag him to a free corner | Remembers the spot across restarts. Unplug that monitor and he finds his way back to your primary display. |
+| **Paw** | Hover over him | Waves. You can do this as often as you like. Unlimited paws. |
+| **When?** | Hover over a meter | Shows the reset date and time in your time zone. The countdown ticks every second. |
+| **Bedtime** | Click **×** or press **Esc** | Closes the widget for this session. |
+
+**The bars show what’s left.** If a bar is nearly empty, this may be a good time to take the dog for a walk.
+
+## Frequently barked questions
+
+**Can he get me more Codex?**
+
+He can fetch a limit. He can’t raise one. We’re working on “leave it.”
+
+**Why does one meter show dashes?**
+
+Roxy only shows the limits Codex reports for your account. If a window is missing, dashes mean the reading is unavailable. If a refresh fails, Roxy marks the last reading as stale and retries automatically. Check that Codex is installed and signed in if he stays offline.
+
+**Does he read my code?**
+
+Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. During normal use, Roxy keeps readings in memory and saves his desktop position in `%LOCALAPPDATA%\Codex-Roxy\position.json`. He uses your computer’s clock and the reset times Codex supplies.
+
+**Does he do all the tricks in the GIF?**
+
+The Windows widget uses ten frames to idle and wave. The [full sprite sheet](assets/spritesheet.png) includes the extra animations and gaze directions for the ChatGPT pet. The widget works independently, so you can keep your current pet. Roxy is happy to share the couch.
 
 ## Build from source
 
@@ -28,20 +68,7 @@ The script builds the app with the Windows .NET Framework compiler. It copies Ro
 
 To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and run `.\package.ps1 -WixBin 'C:\path\to\wix'` with the folder containing `candle.exe` and `light.exe`. The three release files are written to `bin`.
 
-## Using Roxy
-
-- Drag Roxy to move him. He saves the monitor and position after you release the mouse. If that monitor is missing at startup, he appears on the primary display.
-- Hover over Roxy to wave. Use **↻** to refresh immediately and **×** or **Esc** to quit for the session.
-- The countdown updates every second. Usage refreshes once a minute and when a timer expires. Only windows reported by Codex have values. A missing window shows dashes. A failed refresh marks the previous reading as stale.
-- If Roxy is offline, check that Codex is installed and signed in. Roxy retries automatically.
-
-## Data and artwork
-
-Roxy calls `account/rateLimits/read` through the installed Codex app server over standard input and output. Codex handles account authentication. Roxy keeps normal usage readings in memory and stores only window placement in `%LOCALAPPDATA%\Codex-Roxy\position.json`. The widget uses the local computer clock and the reset timestamps returned by Codex.
-
-The ten embedded PNGs provide the idle and waving animations. [The full transparent sprite sheet](assets/spritesheet.png) includes the extra animations and gaze directions for the companion pet. The widget works independently of the selected pet in ChatGPT.
-
-## Remove
+## Uninstall
 
 Close Roxy first.
 
@@ -50,3 +77,7 @@ Close Roxy first.
 - **PowerShell installation** — Open the Startup folder with `shell:startup` and remove **Codex-Roxy.lnk**. Delete the `Codex-Roxy` folder under `%LOCALAPPDATA%\Programs`.
 
 To clear the saved position, remove `%LOCALAPPDATA%\Codex-Roxy\position.json`.
+
+---
+
+Found a bug? [Open an issue](https://github.com/anirudhvemula/Codex-Roxy/issues). Please describe what happened, what you expected, and whether anyone said “walk” immediately beforehand.
