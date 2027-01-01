@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Codex-Roxy" Manufacturer="anirudhvemula" Language="1033"
+           Version="1.2.0" UpgradeCode="7F1DECEF-55E9-403F-B3AC-E65F41C52E0F">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser"
+             InstallPrivileges="limited" Description="Roxy desktop companion for Codex" />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Codex-Roxy is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="RoxyIcon.exe" SourceFile="assets\Roxy.ico" />
+    <Property Id="ARPPRODUCTICON" Value="RoxyIcon.exe" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/anirudhvemula/Codex-Roxy" />
+    <Property Id="NETFRAMEWORK48">
+      <RegistrySearch Id="Net48" Root="HKLM" Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+                      Name="Release" Type="raw" Win64="yes" />
+    </Property>
+    <Condition Message="Roxy needs Windows 10 or 11 (x64) with .NET Framework 4.8 or later.">
+      Installed OR (VersionNT64 AND NETFRAMEWORK48 &gt;= "#528040")
+    </Condition>
+
+    <SetDirectory Id="INSTALLFOLDER" Value="[LocalAppDataFolder]Programs\Codex-Roxy" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+          <Directory Id="INSTALLFOLDER" Name="Codex-Roxy">
+            <Component Id="RoxyApp" Guid="0117230F-065C-484B-881D-A14FA2266D27" Win64="yes">
+              <File Id="RoxyExe" Source="bin\Roxy.exe" />
+              <RegistryValue Root="HKCU" Key="Software\Codex-Roxy" Name="App" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+              <Shortcut Id="RoxyMenu" Directory="ProgramMenuFolder" Name="Codex-Roxy"
+                        Description="Show Codex usage and reset timers" Target="[#RoxyExe]"
+                        WorkingDirectory="INSTALLFOLDER" Icon="RoxyIcon.exe" />
+              <RemoveFolder Id="RemoveRoxyFolder" On="uninstall" />
+            </Component>
+            <Component Id="AutoStartup" Guid="1149B8CE-FA51-463D-9B44-545BC905ACB9" Win64="yes">
+              <RegistryValue Root="HKCU" Key="Software\Codex-Roxy" Name="Startup" Type="integer" Value="1" KeyPath="yes" />
+              <Shortcut Id="RoxyStartup" Directory="StartupFolder" Name="Codex-Roxy"
+                        Description="Show Roxy and Codex usage at sign-in" Target="[INSTALLFOLDER]Roxy.exe"
+                        WorkingDirectory="INSTALLFOLDER" Icon="RoxyIcon.exe" />
+            </Component>
+          </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+      <Directory Id="StartupFolder" />
+    </Directory>
+
+    <Feature Id="Desktop" Title="Roxy" Level="1" Absent="disallow" Display="expand"
+             Description="Install Roxy for your Windows account. Sign in to the Codex desktop app to see live usage.">
+      <ComponentRef Id="RoxyApp" />
+      <Feature Id="Startup" Title="Start at sign-in" Level="1" Description="Open Roxy automatically when you sign in to Windows.">
+        <ComponentRef Id="AutoStartup" />
+      </Feature>
+    </Feature>
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Open Roxy" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <CustomAction Id="OpenRoxy" FileKey="RoxyExe" ExeCommand="" Execute="immediate" Return="asyncNoWait" Impersonate="yes" />
+    <UI>
+      <UIRef Id="WixUI_FeatureTree" />
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="CustomizeDlg" Order="100">NOT Installed AND NOT PATCH</Publish>
+      <Publish Dialog="CustomizeDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="100">NOT Installed</Publish>
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenRoxy" Order="1">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed AND NOT REMOVE</Publish>
+    </UI>
+  </Product>
+</Wix>
