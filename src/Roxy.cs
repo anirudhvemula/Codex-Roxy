@@ -46,7 +46,7 @@ partial class Roxy : Window {
             api=Process.Start(start);
             api.BeginErrorReadLine();
             api.StandardInput.AutoFlush=true;
-            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.4.0""}}}");
+            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.5.0""}}}");
             await Read(api,1);
             api.StandardInput.WriteLine(@"{""method"":""initialized""}");
         }
@@ -157,13 +157,21 @@ partial class Roxy : Window {
         var t=Text(caption,16,"D2DFE6");t.Cursor=Cursors.Hand;t.ToolTip=hint;t.Padding=new Thickness(5,0,3,2);
         t.MouseEnter+=delegate{t.Foreground=Brushes.White;};t.MouseLeave+=delegate{t.Foreground=ColorOf("D2DFE6");};return t;
     }
-    Roxy(){
+    Roxy(bool isolated=false){
+        stopSignal=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,
+            isolated?null:@"Local\CodexRoxyQuit");
+        showSignal=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,
+            isolated?null:@"Local\CodexRoxyShow");
         Title="Roxy · Codex usage";WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;Background=Brushes.Transparent;Topmost=true;SizeToContent=SizeToContent.WidthAndHeight;FontFamily=new FontFamily("Segoe UI");
         ShowInTaskbar=false; ShowActivated=false;
         LoadAnimations();
         var root=new StackPanel{Orientation=Orientation.Horizontal};
         var pet=new StackPanel { VerticalAlignment=VerticalAlignment.Center };
-        dog.ToolTip="Roxy · Drag to move";dog.MouseEnter+=delegate{if(activity!=Activity.Walk)TakeBreak(Activity.Wave);};pet.Children.Add(dog);root.Children.Add(pet);
+        dog.ToolTip="Roxy · Drag to move";
+        dog.MouseEnter+=delegate{Greet();};
+        var stage=new Grid {Width=112,Height=118};
+        stage.Children.Add(dog);stage.Children.Add(props);
+        pet.Children.Add(stage);root.Children.Add(pet);
         var card=new StackPanel{Width=220,Height=132};
         var top=new DockPanel{Margin=new Thickness(0,0,0,4)};
         var close=ActionIcon("×","Hide in notification area");close.MouseLeftButtonDown+=(s,e)=>{e.Handled=true;HideWidget();};
@@ -175,6 +183,7 @@ partial class Roxy : Window {
         card.Children.Add(top);BuildRace(card,pet);
         root.Children.Add(new Border{Background=ColorOf("172833"),CornerRadius=new CornerRadius(16),Padding=new Thickness(14,7,14,5),Child=card,VerticalAlignment=VerticalAlignment.Center});
         Content=root;
+        PrepareMessages(root);
         var placement=new WindowPlacement(this);
         MouseLeftButtonDown+=(s,e)=>{
             if(e.ButtonState!=MouseButtonState.Pressed)return;
@@ -187,10 +196,11 @@ partial class Roxy : Window {
         ticker.Tick+=async(s,e)=>{
             if(stopSignal.WaitOne(0)){Quit();return;}
             if(showSignal.WaitOne(0))ShowWidget();
+            CheckIn();
             if(TickBoth()&&!busy)await Update();
         };
         anim.Tick+=delegate{Step();};refresh.Interval=TimeSpan.FromSeconds(60);refresh.Tick+=async(s,e)=>await Update();
-        LocationChanged+=delegate{if(activity==Activity.Walk)ResumeTyping();};
+        LocationChanged+=delegate{DismissMessage();if(activity==Activity.Walk)ResumeTyping();};
         Loaded+=delegate{placement.Restore();};
         Closing+=(s,e)=>{if(!quitting){e.Cancel=true;HideWidget();}};
         Closed+=delegate{placement.Dispose();};
@@ -232,7 +242,7 @@ partial class Roxy : Window {
         }
         if(args.Length==2&&args[0]=="--test"){
             System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-            var widget=new Roxy();var op=widget.Test(args[1]);Dispatcher.Run();GC.KeepAlive(op);return;
+            var widget=new Roxy(true);var op=widget.Test(args[1]);Dispatcher.Run();GC.KeepAlive(op);return;
         }
         using(var singleton=new System.Threading.Mutex(false,@"Local\RoxyCodexMeter_v1")){
             try { if(!singleton.WaitOne(0)){

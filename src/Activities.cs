@@ -8,7 +8,7 @@ using System.Windows.Media.Imaging;
 
 partial class Roxy
 {
-    enum Activity { Typing, Watch, Walk, Wave, Tilt, Bounce, Look, Groove, Inspect }
+    enum Activity { Typing, Watch, Walk, Wave, Tilt, Bounce, Look, Groove, Inspect, Coffee, Nap, Attention, Happy }
     readonly Queue<Activity> upcoming = new Queue<Activity>();
     readonly Stopwatch codingTime = new Stopwatch();
     readonly BitmapSource[,] sprites = new BitmapSource[11,8];
@@ -34,6 +34,16 @@ partial class Roxy
         return result;
     }
     static readonly Dictionary<Activity,Pose[]> breaks = new Dictionary<Activity,Pose[]> {
+        { Activity.Coffee, new[] {
+            new Pose(8,1,440), new Pose(8,2,200), new Pose(0,2,180), new Pose(0,3,500),
+            new Pose(0,3,480), new Pose(0,3,460), new Pose(0,2,260), new Pose(0,0,220),
+            new Pose(8,5,800) } },
+        { Activity.Nap, NapPoses() },
+        { Activity.Attention, new[] {
+            new Pose(6,2,600), new Pose(3,1,240), new Pose(3,2,400), new Pose(3,3,260),
+            new Pose(3,2,500), new Pose(6,3,1200), new Pose(3,1,350), new Pose(3,2,650),
+            new Pose(6,2,1700) } },
+        { Activity.Happy, new[] {new Pose(8,5,400),new Pose(0,3,450),new Pose(8,5,700)} },
         { Activity.Watch, Row(0,1350,450,110,120,110,1650) },
         { Activity.Wave, Row(3,150,155,190,250) },
         { Activity.Tilt, Row(6,250,210,250,1050,260,490) },
@@ -67,13 +77,15 @@ partial class Roxy
         dog.RenderTransformOrigin=new Point(.5,1);
         upcoming.Enqueue(Activity.Watch);
         upcoming.Enqueue(Activity.Walk);
+        upcoming.Enqueue(Activity.Coffee);
         Step();
     }
     Activity NextActivity()
     {
         if(upcoming.Count==0) {
             var bag=new List<Activity>{Activity.Tilt,Activity.Look,Activity.Wave,
-                Activity.Groove,Activity.Inspect,Activity.Bounce,Activity.Watch,Activity.Walk};
+                Activity.Groove,Activity.Inspect,Activity.Bounce,Activity.Watch,Activity.Walk,
+                Activity.Coffee,Activity.Nap,Activity.Attention};
             while(bag.Count>0){
                 int index=random.Next(bag.Count);
                 upcoming.Enqueue(bag[index]);bag.RemoveAt(index);
@@ -84,6 +96,7 @@ partial class Roxy
     void ResumeTyping()
     {
         activity=Activity.Typing;
+        props.Source=null;
         if(walk!=null){walk.Close();walk=null;}
         dog.Opacity=1;dog.RenderTransform=Transform.Identity;
         frame=0;codingTime.Restart();
@@ -93,6 +106,7 @@ partial class Roxy
     {
         if(!IsVisible || quitting || round!=null || what==Activity.Typing)return;
         if(walk!=null)ResumeTyping();
+        props.Source=null;
         codingTime.Reset();
         nextBreakMs=random.Next(22000,46001);
         activity=what;frame=0;
@@ -119,7 +133,8 @@ partial class Roxy
             Pose[] clip=breaks[activity];
             if(frame>=clip.Length){ResumeTyping();return;}
             var pose=clip[frame++];
-            dog.RenderTransform=activity==Activity.Bounce?Transform.Identity:new ScaleTransform(1.11,1.11);
+            dog.RenderTransform=PoseTransform(activity,frame-1);
+            props.Source=DrawProps(activity,frame-1);
             dog.Source=sprites[pose.Row,pose.Column];
             anim.Interval=TimeSpan.FromMilliseconds(pose.Delay);
         }

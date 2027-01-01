@@ -115,6 +115,7 @@ partial class Roxy
         string next;
         do { next=snippets[random.Next(snippets.Length)]; } while(round!=null && round.Target==next);
         round=new TypingRound(next);
+        DismissMessage();
         ResumeTyping();
         normal.Visibility=Visibility.Collapsed;
         track.Visibility=Visibility.Visible;

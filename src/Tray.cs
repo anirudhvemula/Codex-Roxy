@@ -29,10 +29,7 @@ partial class Roxy
     DateTime priorityUntil;
     bool started, quitting;
     string usage = "Checking Codex usage";
-    readonly System.Threading.EventWaitHandle stopSignal = new System.Threading.EventWaitHandle(
-        false,System.Threading.EventResetMode.AutoReset,@"Local\CodexRoxyQuit");
-    readonly System.Threading.EventWaitHandle showSignal = new System.Threading.EventWaitHandle(
-        false,System.Threading.EventResetMode.AutoReset,@"Local\CodexRoxyShow");
+    readonly System.Threading.EventWaitHandle stopSignal,showSignal;
 
     void StartDesktop()
     {
@@ -158,7 +155,12 @@ partial class Roxy
         play.DropDownItems.Add("Go for a walk",null,delegate{ShowWidget();TakeBreak(Activity.Walk);});
         play.DropDownItems.Add("Jump",null,delegate{ShowWidget();TakeBreak(Activity.Bounce);});
         play.DropDownItems.Add("Look around",null,delegate{ShowWidget();TakeBreak(Activity.Look);});
+        play.DropDownItems.Add("Coffee break",null,delegate{ShowWidget();TakeBreak(Activity.Coffee);});
+        play.DropDownItems.Add("Take a nap",null,delegate{ShowWidget();TakeBreak(Activity.Nap);});
+        play.DropDownItems.Add("Ask for pets",null,delegate{ShowWidget();TakeBreak(Activity.Attention);});
+        play.DropDownItems.Add("Tell a dog joke",null,delegate{ShowWidget();TellJoke();});
         menu.Items.Add(play);
+        AddCompanionMenu();
         menu.Items.Add("Race Roxy",null,delegate{StartRace();});
         menu.Items.Add("Refresh usage",null,async delegate{await Update();});
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -178,13 +180,13 @@ partial class Roxy
         tray.BalloonTipClicked+=delegate{EndRace();ShowWidget();};
         UpdateSoundControls(); tray.Visible=true;
         ambience.Tick+=delegate{
-            if(IsVisible && round==null)PlayCue(activity!=Activity.Typing||random.Next(4)==0?"toy":"keys");
+            if(IsVisible && round==null && activity!=Activity.Nap)PlayCue(activity!=Activity.Typing||random.Next(4)==0?"toy":"keys");
             ambience.Interval=TimeSpan.FromMinutes(random.Next(5,13));
         };
         ambience.Interval=TimeSpan.FromMinutes(random.Next(5,13));
         IsVisibleChanged+=delegate{
             if(IsVisible){ResumeTyping();anim.Start();ambience.Start();}
-            else {anim.Stop();ambience.Stop();ResumeTyping();codingTime.Reset();}
+            else {DismissMessage();anim.Stop();ambience.Stop();ResumeTyping();codingTime.Reset();}
         };
         ticker.Start();refresh.Start();
     }
@@ -192,6 +194,7 @@ partial class Roxy
     {
         if(quitting)return;
         quitting=true;
+        DismissMessage();
         if(walk!=null)ResumeTyping();
         ticker.Stop();refresh.Stop();anim.Stop();raceTimer.Stop();ambience.Stop();
         if (tray!=null) {tray.Visible=false; tray.Dispose(); tray=null; }

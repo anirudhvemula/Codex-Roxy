@@ -61,6 +61,53 @@ partial class Roxy
         var play=(Forms.ToolStripMenuItem)menu.Items["TakeBreak"];
         play.DropDownItems[2].PerformClick();
         Require(activity==Activity.Bounce,"Manual tray trick");
+        await CheckCompanion(play);
+    }
+    async Task CheckCompanion(Forms.ToolStripMenuItem play)
+    {
+        var clock=new ActiveTime();
+        clock.Sample(uint.MaxValue-999,0);
+        clock.Sample(0,0);
+        Require(clock.Work==1000,"Windows tick wrap");
+        clock.Sample(1000,60000);
+        Require(clock.Work==1000,"No time added while idle");
+        clock.Sample(2000,300000);
+        Require(clock.Work==0,"Five idle minutes reset the clock");
+        clock.Sample(3000,0);clock.Sample(400000,0);
+        Require(clock.Work==0,"Suspend resets the clock");
+        play.DropDownItems[4].PerformClick();
+        Require(activity==Activity.Coffee && props.Source!=null,"Coffee mug visible");
+        play.DropDownItems[5].PerformClick();
+        Require(activity==Activity.Nap && props.Source!=null,"Nap with blanket");
+        play.DropDownItems[6].PerformClick();Greet();
+        Require(activity==Activity.Happy && props.Source!=null,"Respond to petting");
+        ResumeTyping();
+        Require(props.Source==null,"Clear decorations");
+        active.Clear();sounds.BreakMinutes=50;sounds.DogJokes=false;
+        for(uint i=0;i<3000000;i+=1000)active.Sample(i,10);
+        ConsiderMessage();
+        Require(!bubble.IsOpen,"No early reminder or disabled joke");
+        active.Sample(3000000,20);
+        ConsiderMessage();
+        await Task.Delay(150);
+        Require(bubble.IsOpen && words.Text.Contains("50 active") && words.ActualWidth>0 &&
+                active.Work==0 && activity==Activity.Coffee,"Reminder after 50 active minutes");
+        StartRace();
+        active.Work=3000000;
+        ConsiderMessage();
+        Require(!bubble.IsOpen && active.Work==3000000 && !speechTimer.IsEnabled,"Race defers check-ins");
+        EndRace();
+        sounds.BreakMinutes=0;
+        ConsiderMessage();
+        Require(!bubble.IsOpen,"Reminders off");
+        sounds.DogJokes=true;active.Humor=jokeDelay;
+        ConsiderMessage();
+        string first=words.Text;
+        Require(bubble.IsOpen && active.Humor==0 && lastJoke>=0,"Timed joke");
+        play.DropDownItems[7].PerformClick();
+        Require(words.Text!=first && bubble.IsOpen,"Manual joke does not repeat");
+        HideWidget();
+        Require(!bubble.IsOpen && !speechTimer.IsEnabled,"Hide closes messages");
     }
     void RequireFrame(Activity name,int index)
     {
@@ -72,7 +119,7 @@ partial class Roxy
     {
         CheckRoutes();
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
-        var roxy=new Roxy();
+        var roxy=new Roxy(true);
         app.Startup+=async delegate{
             try { await roxy.CheckActivities(); }
             catch(Exception ex) { Console.Error.WriteLine(ex);Environment.ExitCode=1; }

@@ -33,7 +33,17 @@ About nine seconds after launch, Roxy puts the laptop down and stares at you. He
 
 He’ll take a short walk on his next break. After that, he mixes in head tilts, jumps, waves, glances around the room and little headphone bobs between stretches of coding. His walks stay on the current monitor. The meters stay put, and you can click through him while he walks.
 
-Right-click his tray icon and choose **Take a break** to request a stare, walk, jump or look around. **Race Roxy** brings him back to the keyboard immediately. Hiding the widget pauses the animations. The tray menu still has the usage meters, reset timers, sound controls and **Quit Roxy**.
+Right-click his tray icon and choose **Take a break** to try the tricks yourself. **Race Roxy** brings him back to the keyboard immediately. Hiding the widget pauses the animations. The tray menu still has the usage meters, reset timers, sound controls and **Quit Roxy**.
+
+![Roxy sipping coffee, napping, asking for pets and getting back to work](assets/Breaks.png)
+
+Roxy now has a coffee mug, a nap blanket and a performance review coming up. When he raises a paw with a **?**, hover over him to give him a pet. He’ll send back a heart.
+
+### A tiny union rep for your desk
+
+* **Break reminders** default to 50 active minutes. Choose 30, 50, 90 or Off from the tray. A short message suggests stretching or getting water. You can keep typing.
+* **Occasional dog jokes** are on by default. Roxy waits 20–40 active minutes between jokes. A reminder restarts that wait. Turn them off in the tray or request one anytime under **Take a break → Tell a dog joke**.
+* The clock pauses after a minute without input. Five minutes away or hiding the widget resets it. Messages wait until you’re back at work and out of a race. Roxy uses the Windows last-input time and keeps elapsed time in memory. He doesn’t collect key values, mouse positions or app names.
 
 ## Race a Labrador
 
@@ -77,7 +87,7 @@ Roxy only shows the limits Codex reports for your account. If a window is missin
 
 **Does he read my code?**
 
-Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. Roxy uses the computer clock and the reset times Codex supplies. He keeps usage percentages in memory. Under `%LOCALAPPDATA%\Codex-Roxy`, he saves his location in `position.json` and his audio preferences and alerted windows’ reset times in `sound.json`. He never reads your editor or records keystrokes outside the game.
+Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. Roxy uses the computer clock and the reset times Codex supplies. He keeps usage percentages in memory. Under `%LOCALAPPDATA%\Codex-Roxy`, he saves his location in `position.json` and his sound, reminder and joke preferences and alerted windows’ reset times in `sound.json`. He never reads your editor or records keystrokes outside the game.
 
 **Is he actually watching me?**
 
@@ -96,7 +106,7 @@ The script builds the app with the Windows .NET Framework compiler. It copies Ro
 
 To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and run `.\package.ps1 -WixBin 'C:\path\to\wix'` with the folder containing `candle.exe` and `light.exe`. The three release files are written to `bin`.
 
-Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls and race interruptions. Quit your regular copy first.
+Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions.
 
 ## Uninstall
 
