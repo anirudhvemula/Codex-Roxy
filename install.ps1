@@ -14,8 +14,13 @@ if ((Test-Path -LiteralPath $linkPath) -and ($shell.CreateShortcut($linkPath).Ta
 New-Item -ItemType Directory -Path $installDir -Force | Out-Null
 foreach ($instance in (Get-Process -Name Roxy -ErrorAction SilentlyContinue)) {
     if ($instance.Path -eq $app) {
-        if (!$instance.CloseMainWindow() -or !$instance.WaitForExit(5000)) {
-            throw 'Close the existing copy of Roxy, then retry.'
+        if ([version]$instance.MainModule.FileVersionInfo.FileVersion -ge [version]'1.3.0.0') {
+            Start-Process -FilePath $binary -ArgumentList '--quit' -WindowStyle Hidden -Wait
+        } else {
+            $null = $instance.CloseMainWindow()
+        }
+        if (!$instance.WaitForExit(5000)) {
+            throw 'Choose Quit Roxy from the tray menu, then retry.'
         }
     }
 }

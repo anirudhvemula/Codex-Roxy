@@ -1,14 +1,14 @@
 # Codex-Roxy 🐾
 
-<img src="assets/Roxy.gif" alt="Roxy, a golden Labrador puppy in teal headphones, waving a paw" width="160" align="right">
+<img src="assets/Typing.gif" alt="Roxy, a golden Labrador puppy in teal headphones, furiously typing on a laptop" width="160" align="right">
 
-**Sit. Stay. Fetch my rate limits.**
+**Sit. Stay. Git fetch.**
 
 I asked Codex to build me a dog who could fetch my remaining Codex allowance.
 
 By the time he learned, there was considerably less to fetch.
 
-Roxy is a little Windows desktop companion who keeps your **five-hour and weekly Codex usage** in sight. He shows how much you’ve used, how much you have left, and exactly how long until each limit resets.
+Roxy lives in the Windows notification area, tracks your **five-hour and weekly Codex usage**, and barks at **90%**. He also thinks he can outtype you. He has four paws and absolutely no respect for your résumé.
 
 **[Download the Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi)** · [Get the portable EXE](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) · [View releases and checksums](https://github.com/anirudhvemula/Codex-Roxy/releases/latest)
 
@@ -20,10 +20,30 @@ You’ll need Windows 10 or 11 (x64), .NET Framework 4.8 or later, and the Micro
 
 | Pick one | What happens |
 | --- | --- |
-| [Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi) | Adds Roxy to your Start menu. Choose whether he starts at sign-in, then select **Open Roxy** on the last screen. |
+| [Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi) | Adds Roxy to your Start menu. Choose whether he starts at sign-in, then select **Start Roxy in the notification area** on the last screen. |
 | [Portable Roxy.exe](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) | Save it and double-click. No installation or startup shortcut. Ideal for fostering. |
 
-Close any running copy before updating. Both downloads are unsigned, so Windows may show an unknown publisher warning. You can check either file against [SHA256SUMS.txt](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt).
+Quit any running copy before updating. Both downloads are unsigned, so Windows may show an unknown publisher warning. You can check either file against [SHA256SUMS.txt](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt).
+
+**Where did the dog go?** Look near the clock or under the **^** arrow. Roxy starts with a tray icon and no taskbar button. Right-click for meters, countdowns, sound controls and **Quit Roxy**. Left-click to show or hide his optional desktop widget.
+
+## Race a Labrador
+
+Choose **Race Roxy** in the tray menu or click the button under his laptop. Type the highlighted line exactly, including spaces. Your first keystroke starts the clock. A typo flashes red so you can retry that character. Roxy types one character every 360 ms.
+
+The first to finish wins. Press **Enter** for a rematch or **Esc** to return to usage. Scores last until you quit. The race only handles input while its panel has focus. The snippets are local and never executed. Nobody is giving a Labrador shell access.
+
+## The 90% bark
+
+Roxy barks once when he first sees either reported window at or above 90% used. If both cross together, he barks once. He remembers the alert across restarts until the window resets. High usage also turns the meter coral and adds a red dot to the tray icon.
+
+| Tray control | What you hear |
+| --- | --- |
+| **Test bark** | One practice woof. The real alert stays armed. |
+| **Bark only** | Usage alerts, without keyboard taps, toy squeaks or victory sounds. |
+| **Mute all sounds** | Silence, even at 90%. The speaker in the widget toggles the same setting. |
+
+With sound effects enabled, Roxy occasionally taps his keys or squeaks a toy every 5–12 minutes while the widget is visible outside a race. Beat him to hear the victory squeak. Muted alerts stay silent when you unmute.
 
 ## Tricks he knows
 
@@ -33,7 +53,7 @@ Close any running copy before updating. Both downloads are unsigned, so Windows 
 | **Stay** | Drag him to a free corner | Remembers the spot across restarts. Unplug that monitor and he finds his way back to your primary display. |
 | **Paw** | Hover over him | Waves. You can do this as often as you like. Unlimited paws. |
 | **When?** | Hover over a meter | Shows the reset date and time in your time zone. The countdown ticks every second. |
-| **Bedtime** | Click **×** or press **Esc** | Closes the widget for this session. |
+| **Bedtime** | Click **×** or press **Esc** from usage | Hides the widget. Roxy keeps watch from the tray. |
 
 **The bars show what’s left.** If a bar is nearly empty, this may be a good time to take the dog for a walk.
 
@@ -49,11 +69,11 @@ Roxy only shows the limits Codex reports for your account. If a window is missin
 
 **Does he read my code?**
 
-Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. During normal use, Roxy keeps readings in memory and saves his desktop position in `%LOCALAPPDATA%\Codex-Roxy\position.json`. He uses your computer’s clock and the reset times Codex supplies.
+Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. Roxy uses the computer clock and the reset times Codex supplies. He keeps usage percentages in memory. Under `%LOCALAPPDATA%\Codex-Roxy`, he saves his location in `position.json` and his audio preferences and alerted windows’ reset times in `sound.json`. He never reads your editor or records keystrokes outside the game.
 
 **Does he do all the tricks in the GIF?**
 
-The Windows widget uses ten frames to idle and wave. The [full sprite sheet](assets/spritesheet.png) includes the extra animations and gaze directions for the ChatGPT pet. The widget works independently, so you can keep your current pet. Roxy is happy to share the couch.
+The widget types and waves. The [original animation](assets/Roxy.gif) and [sprite sheet](assets/spritesheet.png) include more tricks for the ChatGPT pet. The Windows widget works independently. Roxy is happy to share the couch.
 
 ## Build from source
 
@@ -70,13 +90,13 @@ To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github
 
 ## Uninstall
 
-Close Roxy first.
+Right-click the tray icon and choose **Quit Roxy** first.
 
 - **MSI installation** — Uninstall **Codex-Roxy** from Windows Settings → Apps.
 - **Portable** — Delete the downloaded executable.
 - **PowerShell installation** — Open the Startup folder with `shell:startup` and remove **Codex-Roxy.lnk**. Delete the `Codex-Roxy` folder under `%LOCALAPPDATA%\Programs`.
 
-To clear the saved position, remove `%LOCALAPPDATA%\Codex-Roxy\position.json`.
+To clear saved preferences, remove `position.json` and `sound.json` from `%LOCALAPPDATA%\Codex-Roxy`.
 
 ---
 

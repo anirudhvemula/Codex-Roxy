@@ -8,6 +8,13 @@ $frames = foreach ($n in 0..9) {
     $frame = Join-Path $PSScriptRoot "assets\frame$n.png"
     "/res:$frame,frame$n"
 }
+$frames += foreach ($n in 0..5) {
+    "/res:$PSScriptRoot\assets\type$n.png,typing$n"
+}
+foreach ($effect in 'bark','keys','toy') {
+    $frames += "/res:$PSScriptRoot\assets\$effect.wav,$effect.wav"
+}
+$frames += "/res:$PSScriptRoot\assets\Roxy.ico,roxy.ico"
 $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.cs' -File |
     Select-Object -ExpandProperty FullName
 $outDir = Join-Path $PSScriptRoot 'bin'

@@ -14,7 +14,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-class Roxy : Window {
+partial class Roxy : Window {
     class Bucket { public double? usedPercent {get;set;} public int windowDurationMins {get;set;} public long? resetsAt {get;set;} }
     class Limit { public Bucket primary {get;set;} public Bucket secondary {get;set;} }
     class Result { public Limit rateLimits {get;set;} public Dictionary<string,Limit> rateLimitsByLimitId {get;set;} }
@@ -46,7 +46,7 @@ class Roxy : Window {
             api=Process.Start(start);
             api.BeginErrorReadLine();
             api.StandardInput.AutoFlush=true;
-            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.2.0""}}}");
+            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.3.0""}}}");
             await Read(api,1);
             api.StandardInput.WriteLine(@"{""method"":""initialized""}");
         }
@@ -97,7 +97,7 @@ class Roxy : Window {
             left=Text("— left",13,accent,true);left.TextAlignment=TextAlignment.Right;row.Children.Add(left);
             Children.Add(row);
             fill=new Border{CornerRadius=new CornerRadius(3),Background=ColorOf(accent),Width=0,HorizontalAlignment=HorizontalAlignment.Left};
-            Children.Add(new Border{Width=204,Height=5,Background=ColorOf("384C58"),CornerRadius=new CornerRadius(3),Margin=new Thickness(0,4,0,3),Child=fill});
+            Children.Add(new Border{Width=220,Height=5,Background=ColorOf("384C58"),CornerRadius=new CornerRadius(3),Margin=new Thickness(0,4,0,3),Child=fill});
             var timerRow=new DockPanel{Margin=new Thickness(0,0,0,8)};
             timerRow.Children.Add(Text("Resets in",11.5,"B8CAD2"));
             clock=Text("—",12.5,accent,true);
@@ -108,14 +108,18 @@ class Roxy : Window {
         }
         public void Set(Bucket w){
             deadline=w==null?null:w.resetsAt;
+            bool high=w!=null && w.usedPercent>=90;
+            left.Foreground=fill.Background=ColorOf(high?"FF917F":accent);
+            used.Foreground=ColorOf(high?"FF917F":"B8CAD2");
             if(deadline!=requested)requested=null;
             if(w==null||!w.usedPercent.HasValue){used.Text="— used";left.Text="— left";fill.Width=0;ToolTip="Usage unavailable";return;}
             var pct=Math.Min(100,Math.Max(0,w.usedPercent.Value));
             used.Text=pct.ToString("0.#")+"% used";left.Text=(100-pct).ToString("0.#")+"% left";
-            fill.Width=204*(100-pct)/100;
+            fill.Width=220*(100-pct)/100;
             ToolTip=w.resetsAt.HasValue?"Resets "+DateTimeOffset.FromUnixTimeSeconds(w.resetsAt.Value).ToLocalTime().ToString("ddd, d MMM · h:mm tt"):"Reset time unavailable";
         }
-        public override string ToString(){return used.Text+"   "+left.Text+"   "+clock.Text+"   "+ToolTip;}
+        public string Summary { get { return used.Text+"   "+left.Text+"   "+clock.Text; } }
+        public override string ToString(){return Summary+"   "+ToolTip;}
     }
     Meter five=new Meter("5-hour","5CE3CA"),week=new Meter("Weekly","FFC66F");
     TextBlock status=Text("Connecting…",11,"AFBEC7");
@@ -123,33 +127,39 @@ class Roxy : Window {
     DateTime last;
     string error;
     async Task Update(){
-        if(busy)return;
+        if(busy||quitting)return;
         busy=true;
         status.Text="Refreshing…";
         try {
             var lim=await Query();
             var windows=new[]{lim.primary,lim.secondary};
-            five.Set(windows.FirstOrDefault(x=>x!=null&&x.windowDurationMins==300));
-            week.Set(windows.FirstOrDefault(x=>x!=null&&x.windowDurationMins==10080));
+            var shortWindow=windows.FirstOrDefault(x=>x!=null&&x.windowDurationMins==300);
+            var longWindow=windows.FirstOrDefault(x=>x!=null&&x.windowDurationMins==10080);
+            five.Set(shortWindow);week.Set(longWindow);
             TickBoth();last=DateTime.Now;error=null;status.Text="Updated "+last.ToString("h:mm tt");
+            Alert(shortWindow,longWindow);
         } catch(Exception ex) {
             StopApi();error=ex.GetType().Name;
             status.Text=last==default(DateTime)?"Offline · retrying":"Stale · "+last.ToString("h:mm tt");
+            usage=status.Text;RefreshTip();
         } finally {busy=false;}
     }
     bool TickBoth(){
         var now=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        return five.Tick(now) | week.Tick(now);
+        bool due=five.Tick(now) | week.Tick(now);
+        if(menu!=null && menu.Visible)RefreshMenu();
+        return due;
     }
     DispatcherTimer ticker=new DispatcherTimer();
-    Image dog=new Image{Width=100,Height=108};
-    BitmapImage[] poses=new BitmapImage[10];
+    Image dog=new Image{Width=112,Height=118};
+    BitmapImage[] poses=new BitmapImage[16];
     DispatcherTimer anim=new DispatcherTimer(),refresh=new DispatcherTimer();
-    int frame;
-    int[] duration={680,140,140,150,220,1400,140,140,140,280};
+    int frame=10;
+    int[] duration={680,140,140,150,220,1400,140,140,140,280,180,190,200,130,180,400};
     void Step(){
-        dog.Source=poses[frame];anim.Interval=TimeSpan.FromMilliseconds(duration[frame]);
-        frame=(frame==5||frame==9)?0:frame+1;
+        dog.Source=poses[frame];
+        anim.Interval=TimeSpan.FromMilliseconds(round!=null&&!round.Finished?105:duration[frame]);
+        frame=frame==15||frame==9?10:frame+1;
     }
     static TextBlock ActionIcon(string caption,string hint){
         var t=Text(caption,16,"D2DFE6");t.Cursor=Cursors.Hand;t.ToolTip=hint;t.Padding=new Thickness(5,0,3,2);
@@ -157,18 +167,22 @@ class Roxy : Window {
     }
     Roxy(){
         Title="Roxy · Codex usage";WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;Background=Brushes.Transparent;Topmost=true;SizeToContent=SizeToContent.WidthAndHeight;FontFamily=new FontFamily("Segoe UI");
-        for(int i=0;i<10;i++)using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("frame"+i)){
+        ShowInTaskbar=false;
+        for(int i=0;i<16;i++)using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(i<10?"frame"+i:"typing"+(i-10))){
             var b=new BitmapImage(); b.BeginInit(); b.CacheOption=BitmapCacheOption.OnLoad;b.StreamSource=stream;b.EndInit();b.Freeze();poses[i]=b;
         }
         var root=new StackPanel{Orientation=Orientation.Horizontal};
-        dog.ToolTip="Roxy · Drag to move";dog.MouseEnter+=delegate{frame=6;Step();};root.Children.Add(dog);
-        var card=new StackPanel{Width=204};
+        var pet=new StackPanel { VerticalAlignment=VerticalAlignment.Center };
+        dog.ToolTip="Roxy · Drag to move";dog.MouseEnter+=delegate{if(round==null){frame=6;Step();}};pet.Children.Add(dog);root.Children.Add(pet);
+        var card=new StackPanel{Width=220,Height=132};
         var top=new DockPanel{Margin=new Thickness(0,0,0,4)};
-        var close=ActionIcon("×","Close Roxy");close.MouseLeftButtonDown+=(s,e)=>{e.Handled=true;Close();};
+        var close=ActionIcon("×","Hide in notification area");close.MouseLeftButtonDown+=(s,e)=>{e.Handled=true;HideWidget();};
         var reload=ActionIcon("↻","Refresh now");reload.MouseLeftButtonDown+=async(s,e)=>{e.Handled=true;await Update();};
-        foreach(var el in new[]{close,reload}){DockPanel.SetDock(el,Dock.Right);top.Children.Add(el);}
+        soundButton.FontFamily=new FontFamily("Segoe MDL2 Assets");soundButton.FontSize=14;
+        soundButton.MouseLeftButtonDown+=(s,e)=>{e.Handled=true;ToggleMute();};
+        foreach(var el in new[]{close,reload,soundButton}){DockPanel.SetDock(el,Dock.Right);top.Children.Add(el);}
         var title=Text("Roxy",13,"FFFFFF",true);title.Margin=new Thickness(0,0,10,0);top.Children.Add(title);top.Children.Add(status);
-        card.Children.Add(top);card.Children.Add(five);card.Children.Add(week);
+        card.Children.Add(top);BuildRace(card,pet);
         root.Children.Add(new Border{Background=ColorOf("172833"),CornerRadius=new CornerRadius(16),Padding=new Thickness(14,7,14,5),Child=card,VerticalAlignment=VerticalAlignment.Center});
         Content=root;
         var placement=new WindowPlacement(this);
@@ -177,12 +191,13 @@ class Roxy : Window {
             DragMove();
             placement.Remember();
         };
-        KeyDown+=(s,e)=>{if(e.Key==Key.Escape)Close();};
+        KeyDown+=(s,e)=>{if(e.Key==Key.Escape){if(round!=null)EndRace();else HideWidget();e.Handled=true;}};
         ticker.Interval=TimeSpan.FromSeconds(1);
-        ticker.Tick+=async(s,e)=>{if(TickBoth()&&!busy)await Update();};
+        ticker.Tick+=async(s,e)=>{if(stopSignal.WaitOne(0)){Quit();return;}if(TickBoth()&&!busy)await Update();};
         Step();anim.Tick+=delegate{Step();};refresh.Interval=TimeSpan.FromSeconds(60);refresh.Tick+=async(s,e)=>await Update();
-        Loaded+=async delegate{placement.Restore();anim.Start();ticker.Start();refresh.Start();await Update();};
-        Closed+=delegate{placement.Dispose();anim.Stop();ticker.Stop();refresh.Stop();StopApi();};
+        Loaded+=delegate{placement.Restore();};
+        Closing+=(s,e)=>{if(!quitting){e.Cancel=true;HideWidget();}};
+        Closed+=delegate{placement.Dispose();};
     }
     async Task Test(string path){
         try{
@@ -190,6 +205,8 @@ class Roxy : Window {
             await Update();if(error!=null)throw new Exception(error);
             Meter.Check();
             WindowPlacement.Check();
+            SoundSettings.Check();TypingRound.Check();
+            UpdateSoundControls();
             var before=five+"\n"+week;
             await Task.Delay(1500);
             TickBoth();
@@ -200,9 +217,23 @@ class Roxy : Window {
             rendered.Render(ui);
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(rendered));
             using(var f=File.Create(Path.ChangeExtension(path,"png")))png.Save(f);
+            normal.Visibility=Visibility.Collapsed;track.Visibility=Visibility.Visible;
+            round=new TypingRound("git fetch treats");stopwatch.Start();
+            foreach(char c in "git fetch")round.Type(c,1300);
+            raceLink.Text="‹  Usage";RenderRace(true);ui.UpdateLayout();
+            var race=new RenderTargetBitmap((int)Math.Ceiling(ui.ActualWidth*2),(int)Math.Ceiling(ui.ActualHeight*2),192,192,PixelFormats.Pbgra32);
+            race.Render(ui);
+            var shot=new PngBitmapEncoder();shot.Frames.Add(BitmapFrame.Create(race));
+            using(var f=File.Create(Path.ChangeExtension(path,"race.png")))shot.Save(f);
         }catch(Exception e){File.WriteAllText(path,"FAILED "+e.Message);Environment.ExitCode=1;}finally{StopApi();Dispatcher.InvokeShutdown();}
     }
     [STAThread] static void Main(string[] args){
+        if(args.Length==1&&args[0]=="--quit"){
+            System.Threading.EventWaitHandle signal;
+            if(System.Threading.EventWaitHandle.TryOpenExisting(@"Local\CodexRoxyQuit",out signal))
+                using(signal)signal.Set();
+            return;
+        }
         if(args.Length==2&&args[0]=="--test"){
             System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             var widget=new Roxy();var op=widget.Test(args[1]);Dispatcher.Run();GC.KeepAlive(op);return;
@@ -210,7 +241,13 @@ class Roxy : Window {
         using(var singleton=new System.Threading.Mutex(false,@"Local\RoxyCodexMeter_v1")){
             try { if(!singleton.WaitOne(0))return; }
             catch(System.Threading.AbandonedMutexException) { /* The previous instance ended unexpectedly. */ }
-            try{new Application().Run(new Roxy());}finally{singleton.ReleaseMutex();}
+            try{
+                var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
+                var widget=new Roxy();app.MainWindow=widget;
+                app.Startup+=async delegate{widget.SetUpTray();await widget.Update();};
+                app.SessionEnding+=delegate{widget.Quit();};
+                app.Run();
+            }finally{singleton.ReleaseMutex();}
         }
     }
 }
