@@ -1,0 +1,17 @@
+$ErrorActionPreference = 'Stop'
+$compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+$wpf = Join-Path (Split-Path -Parent $compiler) 'WPF'
+$refs = @('/r:System.Web.Extensions.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
+          '/r:System.Xaml.dll', "/r:$wpf\PresentationCore.dll", "/r:$wpf\PresentationFramework.dll",
+          "/r:$wpf\WindowsBase.dll")
+$frames = foreach ($n in 0..9) {
+    $frame = Join-Path $PSScriptRoot "assets\frame$n.png"
+    "/res:$frame,frame$n"
+}
+$sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.cs' -File |
+    Select-Object -ExpandProperty FullName
+$outDir = Join-Path $PSScriptRoot 'bin'
+New-Item -ItemType Directory -Path $outDir -Force | Out-Null
+& $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ "/out:$outDir\Roxy.exe" @refs @frames @sources
+if ($LASTEXITCODE -ne 0) { throw 'Roxy build failed.' }
+Write-Output "Built $outDir\Roxy.exe"

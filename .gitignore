@@ -1,0 +1,7 @@
+/bin/
+*.exe
+*.user
+*.log
+*.tmp
+position.json
+.vs/

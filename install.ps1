@@ -1,0 +1,37 @@
+param([switch]$NoStartup)
+
+$ErrorActionPreference = 'Stop'
+& (Join-Path $PSScriptRoot 'build.ps1')
+$binary = Join-Path $PSScriptRoot 'bin\Roxy.exe'
+$installDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Codex-Roxy'
+$app = Join-Path $installDir 'Roxy.exe'
+$startupDir = [Environment]::GetFolderPath('Startup')
+$linkPath = Join-Path $startupDir 'Codex-Roxy.lnk'
+$shell = New-Object -ComObject WScript.Shell
+if ((Test-Path -LiteralPath $linkPath) -and ($shell.CreateShortcut($linkPath).TargetPath -ne $app)) {
+    throw 'Another app owns the Codex-Roxy startup shortcut.'
+}
+New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+foreach ($instance in (Get-Process -Name Roxy -ErrorAction SilentlyContinue)) {
+    if ($instance.Path -eq $app) {
+        if (!$instance.CloseMainWindow() -or !$instance.WaitForExit(5000)) {
+            throw 'Close the existing copy of Roxy, then retry.'
+        }
+    }
+}
+Copy-Item -LiteralPath $binary -Destination $app -Force
+if ((Get-FileHash -LiteralPath $app).Hash -ne (Get-FileHash -LiteralPath $binary).Hash) {
+    throw 'The installed executable does not match the build.'
+}
+if ($NoStartup) {
+    if (Test-Path -LiteralPath $linkPath) { Remove-Item -LiteralPath $linkPath }
+    Write-Output "Installed $app without automatic startup."
+} else {
+    $shortcut = $shell.CreateShortcut($linkPath)
+    $shortcut.TargetPath = $app
+    $shortcut.WorkingDirectory = $installDir
+    $shortcut.Description = 'Show Roxy and Codex usage at sign-in'
+    $shortcut.Save()
+    if ($shell.CreateShortcut($linkPath).TargetPath -ne $app) { throw 'Startup shortcut verification failed.' }
+    Write-Output "Installed $app and verified $linkPath"
+}
