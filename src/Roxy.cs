@@ -46,7 +46,7 @@ partial class Roxy : Window {
             api=Process.Start(start);
             api.BeginErrorReadLine();
             api.StandardInput.AutoFlush=true;
-            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.3.0""}}}");
+            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.4.0""}}}");
             await Read(api,1);
             api.StandardInput.WriteLine(@"{""method"":""initialized""}");
         }
@@ -152,28 +152,18 @@ partial class Roxy : Window {
     }
     DispatcherTimer ticker=new DispatcherTimer();
     Image dog=new Image{Width=112,Height=118};
-    BitmapImage[] poses=new BitmapImage[16];
     DispatcherTimer anim=new DispatcherTimer(),refresh=new DispatcherTimer();
-    int frame=10;
-    int[] duration={680,140,140,150,220,1400,140,140,140,280,180,190,200,130,180,400};
-    void Step(){
-        dog.Source=poses[frame];
-        anim.Interval=TimeSpan.FromMilliseconds(round!=null&&!round.Finished?105:duration[frame]);
-        frame=frame==15||frame==9?10:frame+1;
-    }
     static TextBlock ActionIcon(string caption,string hint){
         var t=Text(caption,16,"D2DFE6");t.Cursor=Cursors.Hand;t.ToolTip=hint;t.Padding=new Thickness(5,0,3,2);
         t.MouseEnter+=delegate{t.Foreground=Brushes.White;};t.MouseLeave+=delegate{t.Foreground=ColorOf("D2DFE6");};return t;
     }
     Roxy(){
         Title="Roxy · Codex usage";WindowStyle=WindowStyle.None;ResizeMode=ResizeMode.NoResize;AllowsTransparency=true;Background=Brushes.Transparent;Topmost=true;SizeToContent=SizeToContent.WidthAndHeight;FontFamily=new FontFamily("Segoe UI");
-        ShowInTaskbar=false;
-        for(int i=0;i<16;i++)using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(i<10?"frame"+i:"typing"+(i-10))){
-            var b=new BitmapImage(); b.BeginInit(); b.CacheOption=BitmapCacheOption.OnLoad;b.StreamSource=stream;b.EndInit();b.Freeze();poses[i]=b;
-        }
+        ShowInTaskbar=false; ShowActivated=false;
+        LoadAnimations();
         var root=new StackPanel{Orientation=Orientation.Horizontal};
         var pet=new StackPanel { VerticalAlignment=VerticalAlignment.Center };
-        dog.ToolTip="Roxy · Drag to move";dog.MouseEnter+=delegate{if(round==null){frame=6;Step();}};pet.Children.Add(dog);root.Children.Add(pet);
+        dog.ToolTip="Roxy · Drag to move";dog.MouseEnter+=delegate{if(activity!=Activity.Walk)TakeBreak(Activity.Wave);};pet.Children.Add(dog);root.Children.Add(pet);
         var card=new StackPanel{Width=220,Height=132};
         var top=new DockPanel{Margin=new Thickness(0,0,0,4)};
         var close=ActionIcon("×","Hide in notification area");close.MouseLeftButtonDown+=(s,e)=>{e.Handled=true;HideWidget();};
@@ -188,13 +178,19 @@ partial class Roxy : Window {
         var placement=new WindowPlacement(this);
         MouseLeftButtonDown+=(s,e)=>{
             if(e.ButtonState!=MouseButtonState.Pressed)return;
+            if(activity==Activity.Walk)ResumeTyping();
             DragMove();
             placement.Remember();
         };
         KeyDown+=(s,e)=>{if(e.Key==Key.Escape){if(round!=null)EndRace();else HideWidget();e.Handled=true;}};
         ticker.Interval=TimeSpan.FromSeconds(1);
-        ticker.Tick+=async(s,e)=>{if(stopSignal.WaitOne(0)){Quit();return;}if(TickBoth()&&!busy)await Update();};
-        Step();anim.Tick+=delegate{Step();};refresh.Interval=TimeSpan.FromSeconds(60);refresh.Tick+=async(s,e)=>await Update();
+        ticker.Tick+=async(s,e)=>{
+            if(stopSignal.WaitOne(0)){Quit();return;}
+            if(showSignal.WaitOne(0))ShowWidget();
+            if(TickBoth()&&!busy)await Update();
+        };
+        anim.Tick+=delegate{Step();};refresh.Interval=TimeSpan.FromSeconds(60);refresh.Tick+=async(s,e)=>await Update();
+        LocationChanged+=delegate{if(activity==Activity.Walk)ResumeTyping();};
         Loaded+=delegate{placement.Restore();};
         Closing+=(s,e)=>{if(!quitting){e.Cancel=true;HideWidget();}};
         Closed+=delegate{placement.Dispose();};
@@ -239,12 +235,17 @@ partial class Roxy : Window {
             var widget=new Roxy();var op=widget.Test(args[1]);Dispatcher.Run();GC.KeepAlive(op);return;
         }
         using(var singleton=new System.Threading.Mutex(false,@"Local\RoxyCodexMeter_v1")){
-            try { if(!singleton.WaitOne(0))return; }
+            try { if(!singleton.WaitOne(0)){
+                System.Threading.EventWaitHandle signal;
+                if(System.Threading.EventWaitHandle.TryOpenExisting(@"Local\CodexRoxyShow",out signal))
+                    using(signal)signal.Set();
+                return;
+            } }
             catch(System.Threading.AbandonedMutexException) { /* The previous instance ended unexpectedly. */ }
             try{
                 var app=new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
                 var widget=new Roxy();app.MainWindow=widget;
-                app.Startup+=async delegate{widget.SetUpTray();await widget.Update();};
+                app.Startup+=async delegate{widget.StartDesktop();await widget.Update();};
                 app.SessionEnding+=delegate{widget.Quit();};
                 app.Run();
             }finally{singleton.ReleaseMutex();}

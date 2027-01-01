@@ -8,7 +8,7 @@ I asked Codex to build me a dog who could fetch my remaining Codex allowance.
 
 By the time he learned, there was considerably less to fetch.
 
-Roxy lives in the Windows notification area, tracks your **five-hour and weekly Codex usage**, and barks at **90%**. He also thinks he can outtype you. He has four paws and absolutely no respect for your résumé.
+Roxy turns up on your Windows desktop, tracks your **five-hour and weekly Codex usage**, and barks at **90%**. He also thinks he can outtype you. He has four paws and absolutely no respect for your résumé.
 
 **[Download the Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi)** · [Get the portable EXE](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) · [View releases and checksums](https://github.com/anirudhvemula/Codex-Roxy/releases/latest)
 
@@ -20,12 +20,20 @@ You’ll need Windows 10 or 11 (x64), .NET Framework 4.8 or later, and the Micro
 
 | Pick one | What happens |
 | --- | --- |
-| [Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi) | Adds Roxy to your Start menu. Choose whether he starts at sign-in, then select **Start Roxy in the notification area** on the last screen. |
+| [Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi) | Adds Roxy to your Start menu. Choose whether he starts at sign-in, then select **Show Roxy on the desktop** on the last screen. |
 | [Portable Roxy.exe](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) | Save it and double-click. No installation or startup shortcut. Ideal for fostering. |
 
 Quit any running copy before updating. Both downloads are unsigned, so Windows may show an unknown publisher warning. You can check either file against [SHA256SUMS.txt](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt).
 
-**Where did the dog go?** Look near the clock or under the **^** arrow. Roxy starts with a tray icon and no taskbar button. Right-click for meters, countdowns, sound controls and **Quit Roxy**. Left-click to show or hide his optional desktop widget.
+**Where did the dog go?** Roxy opens at his saved spot, or near the bottom right on first launch. He keeps a tray icon near the clock and stays off the taskbar. Click the tray icon to hide or show him. Launching the EXE again brings him back without creating a second dog.
+
+## Mandatory walk breaks
+
+About nine seconds after launch, Roxy puts the laptop down and stares at you. He has reviewed your code. He has questions.
+
+He’ll take a short walk on his next break. After that, he mixes in head tilts, jumps, waves, glances around the room and little headphone bobs between stretches of coding. His walks stay on the current monitor. The meters stay put, and you can click through him while he walks.
+
+Right-click his tray icon and choose **Take a break** to request a stare, walk, jump or look around. **Race Roxy** brings him back to the keyboard immediately. Hiding the widget pauses the animations. The tray menu still has the usage meters, reset timers, sound controls and **Quit Roxy**.
 
 ## Race a Labrador
 
@@ -71,9 +79,9 @@ Roxy only shows the limits Codex reports for your account. If a window is missin
 
 Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. Roxy uses the computer clock and the reset times Codex supplies. He keeps usage percentages in memory. Under `%LOCALAPPDATA%\Codex-Roxy`, he saves his location in `position.json` and his audio preferences and alerted windows’ reset times in `sound.json`. He never reads your editor or records keystrokes outside the game.
 
-**Does he do all the tricks in the GIF?**
+**Is he actually watching me?**
 
-The widget types and waves. The [original animation](assets/Roxy.gif) and [sprite sheet](assets/spritesheet.png) include more tricks for the ChatGPT pet. The Windows widget works independently. Roxy is happy to share the couch.
+He’s looking straight out of an [animation frame](assets/Roxy.gif). No camera, no screen capture, just excellent eye contact. The Windows widget uses the [original sprite sheet](assets/spritesheet.png) alongside the laptop frames and works independently of the ChatGPT pet.
 
 ## Build from source
 
@@ -87,6 +95,8 @@ Start-Process "$env:LOCALAPPDATA\Programs\Codex-Roxy\Roxy.exe"
 The script builds the app with the Windows .NET Framework compiler. It copies Roxy to your per-user Programs folder and adds a shortcut called **Codex-Roxy** to your Startup folder. To install without sign-in startup, run `.\install.ps1 -NoStartup`. To build a portable copy without installing it, run `.\build.ps1` and open `bin\Roxy.exe`.
 
 To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and run `.\package.ps1 -WixBin 'C:\path\to\wix'` with the folder containing `candle.exe` and `light.exe`. The three release files are written to `bin`.
+
+Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls and race interruptions. Quit your regular copy first.
 
 ## Uninstall
 

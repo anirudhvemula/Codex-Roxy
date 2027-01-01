@@ -115,6 +115,7 @@ partial class Roxy
         string next;
         do { next=snippets[random.Next(snippets.Length)]; } while(round!=null && round.Target==next);
         round=new TypingRound(next);
+        ResumeTyping();
         normal.Visibility=Visibility.Collapsed;
         track.Visibility=Visibility.Visible;
         track.Focus(); Keyboard.Focus(track);
@@ -142,7 +143,9 @@ partial class Roxy
     }
     void EndRace()
     {
+        bool wasRacing=round!=null;
         raceTimer.Stop();stopwatch.Reset();round=null;
+        if(wasRacing)ResumeTyping();
         track.Visibility=Visibility.Collapsed;normal.Visibility=Visibility.Visible;
         raceLink.Text="Race Roxy  ›";
     }
