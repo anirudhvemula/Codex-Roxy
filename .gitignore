@@ -5,3 +5,9 @@
 *.tmp
 position.json
 .vs/
+/build/
+/dist/
+/release/
+__pycache__/
+*.pyc
+.venv/

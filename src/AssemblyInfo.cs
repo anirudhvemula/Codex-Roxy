@@ -10,5 +10,5 @@ using System.Reflection;
 
 internal static class BuildVersion
 {
-    internal const string Value="1.7.0";
+    internal const string Value="1.8.0";
 }
