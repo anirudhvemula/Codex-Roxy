@@ -100,13 +100,18 @@ partial class Roxy
     }
     void ReturnHome()
     {
+        // Closing a WPF window can deliver another state change synchronously.
+        // Retire the layer before Close so nested updates never close it twice.
+        var retiring=walk;
+        walk=null;
         activity=Home;
+        frame=0;
         DescribeMood();
         props.Source=null;
-        if(walk!=null){walk.Close();walk=null;}
         dog.Opacity=1;dog.RenderTransform=Transform.Identity;
-        frame=0;homeTime.Restart();
+        homeTime.Restart();
         Step();
+        if(retiring!=null)retiring.Close();
     }
     void TakeBreak(Activity what)
     {
@@ -117,7 +122,12 @@ partial class Roxy
         nextBreakMs=random.Next(22000,46001);
         activity=what;frame=0;
         if(what==Activity.Walk) {
-            walk=WalkLayer.Begin(this,dog,sprites,random.Next(150,221));
+            var layer=WalkLayer.Begin(this,dog,sprites,random.Next(150,221));
+            if(activity!=Activity.Walk || !IsVisible || quitting){
+                if(layer!=null)layer.Close();
+                return;
+            }
+            walk=layer;
             if(walk==null)activity=Activity.Tilt;
             else dog.Opacity=0;
         }
@@ -143,6 +153,7 @@ partial class Roxy
             else ShowPose(new Pose(0,3,325),Activity.Nap,frame-4);
             frame=(frame+1)%196;
         } else if(activity==Activity.Walk) {
+            if(walk==null)return; // The layer may still be opening.
             if(walk.Advance())anim.Interval=TimeSpan.FromMilliseconds(25);
             else ReturnHome();
         } else {

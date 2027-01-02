@@ -36,7 +36,7 @@ partial class Roxy
             protected override string GetClassNameCore(){return "absolute inset-0 cursor-interaction rounded-md bg-transparent focus-visible:ring-2";}
         }
     }
-    static async Task CheckComposer()
+    async Task CheckComposer()
     {
         var w=new Window {ShowInTaskbar=false,ShowActivated=false,Title="Roxy status test",
             Width=235,Height=155,WindowStartupLocation=WindowStartupLocation.CenterScreen};
@@ -60,6 +60,8 @@ partial class Roxy
             action.Content="Stop";
             w.UpdateLayout();
             Require(await Task.Run(probe)==ChatActivity.State.Working,"Composer Stop overrides Dictate");
+            SetChat(await Task.Run(probe));
+            Require(activity==Activity.Typing && dog.Source==laptop[0],"Working signal reaches laptop");
             action.Content="Queue";
             w.UpdateLayout();
             Require(await Task.Run(probe)==ChatActivity.State.Working,"Queued input while working");
@@ -84,13 +86,21 @@ partial class Roxy
             action.Content="Send";
             w.UpdateLayout();
             Require(await Task.Run(probe)==ChatActivity.State.Waiting,"Idle after the dialog closes");
+            SetChat(await Task.Run(probe));
+            for(int i=0;i<4;i++){
+                await Task.Delay(1000);
+                SetChat(await Task.Run(probe));
+                Require(IsVisible && anim.IsEnabled && activity==Activity.Wait &&
+                    MoodText=="Waiting for a prompt","Stable idle sample "+(i+1)+"/4");
+            }
         }finally{w.Close();}
     }
     async Task CheckMoods()
     {
-        await CheckComposer();
         sounds.DogJokes=false;sounds.PromptNudges=true;
         ShowWidget();
+        await CheckComposer();
+        SetChat(ChatActivity.State.Unknown);
         nextInvitation=quietUntil=0;ConsiderMessage();
         Require(activity==Activity.Wait && !bubble.IsOpen,"No typing or begging without a chat signal");
         SetChat(ChatActivity.State.Waiting);
@@ -110,6 +120,14 @@ partial class Roxy
             "New prompt clears invitation and resumes typing");
         TakeBreak(Activity.Walk);SetChat(ChatActivity.State.Waiting);
         Require(walk==null && activity==Activity.Wait,"Finish work during a walk");
+        SetChat(ChatActivity.State.Working);
+        TakeBreak(Activity.Walk);
+        var retiring=walk;
+        int closes=0;
+        retiring.Closing+=delegate{closes++;SetChat(ChatActivity.State.Waiting);};
+        ReturnHome();
+        Require(closes==1 && walk==null && !retiring.IsVisible && activity==Activity.Wait &&
+            dog.Opacity==1 && anim.IsEnabled,"Idle during walk cleanup closes the layer once");
         TakeBreak(Activity.Coffee);
         for(int i=0;i<breaks[Activity.Coffee].Length;i++)Step();
         Require(activity==Activity.Wait,"After coffee the idle puppy keeps waiting");

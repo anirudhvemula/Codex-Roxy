@@ -46,7 +46,7 @@ partial class Roxy : Window {
             api=Process.Start(start);
             api.BeginErrorReadLine();
             api.StandardInput.AutoFlush=true;
-            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.6.0""}}}");
+            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.6.1""}}}");
             await Read(api,1);
             api.StandardInput.WriteLine(@"{""method"":""initialized""}");
         }
