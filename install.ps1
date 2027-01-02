@@ -5,6 +5,9 @@ $ErrorActionPreference = 'Stop'
 $binary = Join-Path $PSScriptRoot 'bin\Roxy.exe'
 $installDir = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Codex-Roxy'
 $app = Join-Path $installDir 'Roxy.exe'
+if (Get-ItemProperty -Path 'HKCU:\Software\Codex-Roxy' -Name App -ErrorAction SilentlyContinue) {
+    throw 'Roxy is managed by Windows Installer. Use the MSI to upgrade or uninstall that copy first.'
+}
 $startupDir = [Environment]::GetFolderPath('Startup')
 $linkPath = Join-Path $startupDir 'Codex-Roxy.lnk'
 $shell = New-Object -ComObject WScript.Shell
@@ -17,7 +20,7 @@ foreach ($instance in (Get-Process -Name Roxy -ErrorAction SilentlyContinue)) {
         if ([version]$instance.MainModule.FileVersionInfo.FileVersion -ge [version]'1.3.0.0') {
             Start-Process -FilePath $binary -ArgumentList '--quit' -WindowStyle Hidden -Wait
         } else {
-            $null = $instance.CloseMainWindow()
+            throw 'Please quit the legacy version from its menu before upgrading.'
         }
         if (!$instance.WaitForExit(5000)) {
             throw 'Choose Quit Roxy from the tray menu, then retry.'

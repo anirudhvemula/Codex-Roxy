@@ -7,6 +7,7 @@ using System.Web.Script.Serialization;
 internal sealed class SoundSettings
 {
     public SoundSettings() { BreakMinutes=50; DogJokes=true; PromptNudges=true; }
+    public bool HideFullscreen {get;set;}
     public bool PromptNudges { get; set; }
     public bool DogJokes { get; set; }
     public int BreakMinutes { get; set; }
@@ -18,25 +19,36 @@ internal sealed class SoundSettings
     internal static readonly string FileName = Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.LocalApplicationData), "Codex-Roxy", "sound.json");
 
-    internal static SoundSettings Load(string path)
-    {
-        try {
-            if (File.Exists(path))
-                return new JavaScriptSerializer().Deserialize<SoundSettings>(File.ReadAllText(path)) ?? new SoundSettings();
-        } catch (Exception) { return new SoundSettings { Muted = true }; }
-        return new SoundSettings();
+    internal bool Locked,Recovered;
+    static SoundSettings Parse(string path){
+        var value=new JavaScriptSerializer().Deserialize<SoundSettings>(File.ReadAllText(path));
+        if(value==null)throw new ArgumentException();
+        if(value.BreakMinutes!=0 && value.BreakMinutes!=30 && value.BreakMinutes!=50 && value.BreakMinutes!=90)
+            value.BreakMinutes=50;
+        return value;
     }
-
-    internal bool Save(string path)
-    {
-        try {
-            Directory.CreateDirectory(Path.GetDirectoryName(path));
-            File.WriteAllText(path + ".tmp", new JavaScriptSerializer().Serialize(this));
-            if (File.Exists(path)) File.Replace(path + ".tmp", path, null);
-            else File.Move(path + ".tmp", path);
+    internal static SoundSettings Load(string path){
+        try{return Parse(path);}
+        catch(FileNotFoundException){return new SoundSettings();}
+        catch(DirectoryNotFoundException){return new SoundSettings();}
+        catch(IOException){return new SoundSettings{Locked=true};}
+        catch(UnauthorizedAccessException){return new SoundSettings{Locked=true};}
+        catch(Exception){
+            SoundSettings restored;
+            try{restored=Parse(path+".bak");}catch(Exception){restored=new SoundSettings();}
+            restored.Recovered=true;
+            return restored;
+        }
+    }
+    internal bool Save(string path){
+        if(Locked)return false;
+        try{
+            string backup=Recovered?path+"."+Guid.NewGuid().ToString("N")+".damaged":path+".bak";
+            LocalState.Save(path,this,backup);
+            Recovered=false;
             return true;
-        } catch (IOException) { return false; }
-          catch (UnauthorizedAccessException) { return false; }
+        }catch(IOException){return false;}
+         catch(UnauthorizedAccessException){return false;}
     }
 
     // A deadline identifies a window. A missing deadline uses zero until usage drops.
@@ -51,7 +63,7 @@ internal sealed class SoundSettings
                 next = reset ?? 0;
                 alert = true;
             } else if (prior.Value == 0 && reset.HasValue) next = reset;
-        } else if (prior.HasValue && prior.Value <= now) next = null;
+        } else if (prior.HasValue && (pct.Value<85 || prior.Value <= now)) next = null;
         if (weekly) WeeklyAlert = next;
         else FiveHourAlert = next;
         return alert;

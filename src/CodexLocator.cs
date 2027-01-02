@@ -39,6 +39,12 @@ internal static class CodexLocator
             }
             finally { Marshal.FreeHGlobal(buffer); }
         }
+        // Explicit override for non-Store users. Do not search a writable working directory.
+        string configured=Environment.GetEnvironmentVariable("ROXY_CODEX_EXE");
+        if(!String.IsNullOrWhiteSpace(configured) && configured.Length>3 && configured[1]==':' &&
+           (configured[2]=='\\' || configured[2]=='/') &&
+           String.Equals(Path.GetFileName(configured),"codex.exe",StringComparison.OrdinalIgnoreCase) &&
+           File.Exists(configured))return Path.GetFullPath(configured);
         throw new FileNotFoundException("Install the Windows Codex desktop app and sign in.");
     }
 }

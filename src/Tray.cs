@@ -10,7 +10,16 @@ using Drawing = System.Drawing;
 
 partial class Roxy
 {
-    readonly SoundSettings sounds = SoundSettings.Load(SoundSettings.FileName);
+    SoundSettings sounds;
+    long retrySettingsAt;
+    void RecoverSettings(){
+        if(!sounds.Locked || isolatedInstance || lifetime.ElapsedMilliseconds<retrySettingsAt)return;
+        retrySettingsAt=lifetime.ElapsedMilliseconds+5000;
+        var restored=SoundSettings.Load(SoundSettings.FileName);
+        if(restored.Locked)return;
+        sounds=restored;UpdateSoundControls();Notice("Settings restored");
+        Alert(shortBucket,longBucket,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+    }
     readonly Forms.ToolStripMenuItem mute = new Forms.ToolStripMenuItem("Mute all sounds");
     readonly Forms.ToolStripMenuItem alertsOnly = new Forms.ToolStripMenuItem("Bark only");
     readonly Forms.ToolStripMenuItem toggle = new Forms.ToolStripMenuItem("Show Roxy");
@@ -28,7 +37,8 @@ partial class Roxy
     SoundPlayer player;
     Stream playing;
     DateTime priorityUntil;
-    bool started, quitting;
+    bool started;
+    volatile bool quitting;
     string usage = "Checking Codex usage";
     readonly System.Threading.EventWaitHandle stopSignal,showSignal;
 
@@ -45,14 +55,14 @@ partial class Roxy
     }
     void PlayCue(string cue)
     {
-        if (tray==null || !sounds.Allows(cue) || (cue!="bark" && DateTime.UtcNow<priorityUntil)) return;
+        if (tray==null || isolatedInstance || sounds.Locked || !sounds.Allows(cue) || (cue!="bark" && DateTime.UtcNow<priorityUntil)) return;
         try {
             StopCue();
             playing = Assembly.GetExecutingAssembly().GetManifestResourceStream(cue+".wav");
             player = new SoundPlayer(playing);
             player.Load(); player.Play();
             if(cue=="bark")priorityUntil=DateTime.UtcNow.AddSeconds(3);
-        } catch(Exception) { StopCue(); status.Text="Audio unavailable"; }
+        } catch(Exception) { StopCue(); Notice("Audio unavailable"); }
     }
     void UpdateSoundControls()
     {
@@ -67,59 +77,68 @@ partial class Roxy
     void RefreshTip()
     {
         if(tray==null)return;
-        string s="Roxy"+(sounds.Muted?" (muted)":"")+" · "+usage;
+        string s="Roxy"+(sounds.Muted?" (muted)":"")+
+            (error==null?"":last==default(DateTime)?" · "+error:" · stale")+" · "+usage;
         tray.Text=s.Substring(0,Math.Min(63,s.Length));
         if (menu.Visible) RefreshMenu();
     }
     void RefreshMenu()
     {
-        reading.Text="Codex  ·  "+status.Text;
+        reading.Text="Codex  ·  "+status.Text+(error==null?"":" · "+error);
+        shortSummary.Available=five.Visibility==Visibility.Visible;
+        weeklySummary.Available=week.Visibility==Visibility.Visible;
         moodLine.Text="Roxy  ·  "+MoodText;
-        shortSummary.Text="5-hour    "+five.Summary;
-        weeklySummary.Text="Weekly   "+week.Summary;
+        shortSummary.Text=five.Label+"    "+five.Summary;
+        weeklySummary.Text=week.Label+"    "+week.Summary;
     }
     void SaveSound()
     {
-        if(!sounds.Save(SoundSettings.FileName)) status.Text="Settings not saved";
+        if(!isolatedInstance && !sounds.Save(SoundSettings.FileName))Notice("Settings not saved");
         UpdateSoundControls();
     }
     void ToggleMute()
     {
+        if(sounds.Locked){Notice("Settings locked");return;}
         sounds.Muted=!sounds.Muted;
         if (sounds.Muted) StopCue();
         SaveSound();
     }
-    void Alert(Bucket shortWindow, Bucket longWindow)
-    {
-        if(tray==null || quitting)return;
-        long now=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        long? oldFive=sounds.FiveHourAlert,oldWeek=sounds.WeeklyAlert;
-        bool a=shortWindow!=null && sounds.Observe(false,shortWindow.usedPercent,shortWindow.resetsAt,now);
-        bool b=longWindow!=null && sounds.Observe(true,longWindow.usedPercent,longWindow.resetsAt,now);
-        if(oldFive!=sounds.FiveHourAlert || oldWeek!=sounds.WeeklyAlert)SaveSound();
-        usage="5h "+UsageText(shortWindow)+" · Week "+UsageText(longWindow)+" used";
-        bool high=(shortWindow!=null && shortWindow.usedPercent>=90) || (longWindow!=null && longWindow.usedPercent>=90);
-        tray.Icon=high?warning:icon;
+    void RefreshUsage(Bucket a,Bucket b,long now){
+        var parts=new System.Collections.Generic.List<string>();
+        bool high=false;
+        foreach(var item in new[]{a,b}){
+            if(item==null)continue;
+            parts.Add(item.Label+" "+(item.Current(now)?item.Display.ToString("0.#")+"%":"—"));
+            high|=item.Current(now)&&item.usedPercent>=90;
+        }
+        usage=parts.Count==0?"Usage unavailable":String.Join(" · ",parts)+" used";
+        if(tray!=null)tray.Icon=high?warning:icon;
         RefreshTip();
-        if(!a && !b)return;
-        PlayCue("bark");
-        if(!sounds.Muted)
-            tray.ShowBalloonTip(4500,"Roxy · 90% usage alert",
-                (a&&b?"Both limits have":a?"Your 5-hour limit has":"Your weekly limit has")+
-                " reached 90% usage. Click for reset times.", Forms.ToolTipIcon.None);
     }
-    static string UsageText(Bucket w)
-    {
-        return w!=null && w.usedPercent.HasValue?w.usedPercent.Value.ToString("0.#")+"%":"—";
+    void Alert(Bucket a,Bucket b,long now){
+        if(quitting)return;
+        RefreshUsage(a,b,now);
+        if(tray==null || sounds.Locked)return;
+        long? oldFive=sounds.FiveHourAlert,oldWeek=sounds.WeeklyAlert;
+        bool first=a!=null && a.Current(now) && sounds.Observe(false,a.usedPercent,a.resetsAt,now);
+        bool second=b!=null && b.Current(now) && sounds.Observe(true,b.usedPercent,b.resetsAt,now);
+        if(oldFive!=sounds.FiveHourAlert || oldWeek!=sounds.WeeklyAlert)SaveSound();
+        if(!first && !second)return;
+        PlayCue("bark");
+        if(!sounds.Muted && !isolatedInstance)
+            tray.ShowBalloonTip(4500,"Roxy · 90% usage alert",
+                (first&&second?"Both limits have":(first?a:b).Label+" limit has")+
+                " reached 90% usage. Click for reset times.", Forms.ToolTipIcon.None);
     }
     void ShowWidget()
     {
+        autoHidden=false;
         if (!IsVisible) Show();
         Activate();
     }
     void HideWidget()
     {
-        EndRace(); Hide();
+        autoHidden=false;EndRace(); Hide();
     }
     void ToggleWidget() { if(IsVisible) HideWidget(); else ShowWidget(); }
     [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -164,6 +183,10 @@ partial class Roxy
         play.DropDownItems.Add("Tell a dog joke",null,delegate{ShowWidget();TellJoke();});
         menu.Items.Add(play);
         AddCompanionMenu();
+        var fullscreen=new Forms.ToolStripMenuItem("Hide in full screen"){
+            Checked=sounds.HideFullscreen, CheckOnClick=true};
+        fullscreen.Click+=delegate{sounds.HideFullscreen=fullscreen.Checked;SaveSound();CheckPresentation();};
+        menu.Items.Add(fullscreen);
         menu.Items.Add("Race Roxy",null,delegate{StartRace();});
         menu.Items.Add("Refresh usage",null,async delegate{await Update();});
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -177,11 +200,17 @@ partial class Roxy
             RefreshMenu();
             toggle.Text=IsVisible?"Hide Roxy":"Show Roxy";
             play.Enabled=round==null && !exhausted;
-            test.Enabled=!sounds.Muted;
+            fullscreen.Checked=sounds.HideFullscreen;
+            test.Enabled=!sounds.Muted && !sounds.Locked;
+            foreach(string key in new[]{"PromptNudges","Jokes","Reminders"})menu.Items[key].Enabled=!sounds.Locked;
+            mute.Enabled=fullscreen.Enabled=!sounds.Locked;
+            alertsOnly.Enabled=!sounds.Locked && !sounds.Muted;
         };
         tray.MouseClick+=(s,e)=>{ if(e.Button==Forms.MouseButtons.Left)ToggleWidget(); };
         tray.BalloonTipClicked+=delegate{EndRace();ShowWidget();};
         UpdateSoundControls(); tray.Visible=true;
+        if(sounds.Locked)Notice("Settings locked");
+        else if(sounds.Recovered)Notice("Settings recovered");
         ambience.Tick+=delegate{
             if(IsVisible && round==null && !exhausted && activity!=Activity.Nap)
                 PlayCue(activity!=Activity.Typing||random.Next(4)==0?"toy":"keys");
@@ -192,12 +221,12 @@ partial class Roxy
             if(IsVisible){
                 ReturnHome();ScheduleInvitation();anim.Start();ambience.Start();CheckChat();
             }else {
-                DismissMessage();anim.Stop();ambience.Stop();
+                active.Clear();InvalidateChat();DismissMessage();anim.Stop();ambience.Stop();
                 chat=ChatActivity.State.Unknown;
                 ReturnHome();homeTime.Reset();
             }
         };
-        ticker.Start();refresh.Start();
+        ticker.Start();if(!isolatedInstance)refresh.Start();
     }
     void Quit()
     {

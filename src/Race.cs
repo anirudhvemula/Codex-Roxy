@@ -80,6 +80,12 @@ partial class Roxy
         link.MouseLeftButtonDown += (s,e)=>{e.Handled=true;if (round==null) StartRace();else EndRace();};
         pet.Children.Add(link);
         normal.Children.Add(five); normal.Children.Add(week);
+        normal.Children.Add(info);normal.Children.Add(companionStatus);
+        companionStatus.Margin=new Thickness(0,6,0,0);companionStatus.Visibility=Visibility.Collapsed;
+        info.TextTrimming=TextTrimming.CharacterEllipsis;
+        info.Visibility=Visibility.Collapsed;
+        five.Visibility=week.Visibility=Visibility.Collapsed;
+        feedback.TextWrapping=TextWrapping.Wrap;
         card.Children.Add(normal); card.Children.Add(track);
         target.FontFamily=new FontFamily("Consolas");
         target.Margin=new Thickness(0,2,0,4);
@@ -96,17 +102,33 @@ partial class Roxy
             RenderRace(valid);
         };
         track.PreviewKeyDown += (s,e)=>{
-            if (e.Key==Key.Space && round!=null && !round.Finished) {
+            if (e.Key==Key.Space && AcceptSpace(Keyboard.Modifiers) && round!=null && !round.Finished) {
                 e.Handled=true; if(!stopwatch.IsRunning) stopwatch.Start();
                 RenderRace(round.Type(' ',stopwatch.ElapsedMilliseconds));
             } else if(e.Key==Key.Enter && round!=null && round.Finished){e.Handled=true;StartRace();}
         };
+        track.LostKeyboardFocus+=delegate{PauseRace();};
+        Deactivated+=delegate{PauseRace();};
+        track.GotKeyboardFocus+=delegate{ResumeRace();};
+        Activated+=delegate{if(track.IsKeyboardFocused)ResumeRace();};
         raceTimer.Tick+=delegate{
+            if(round!=null && round.Finished){if(lifetime.ElapsedMilliseconds>=returnAt)EndRace();return;}
             if(round==null || round.Finished)return;
             round.Tick(stopwatch.ElapsedMilliseconds);
             dogBar.Width=174.0*round.Opponent/round.Target.Length;
             if(round.Finished)RenderRace(true);
         };
+    }
+    long returnAt;
+    bool paused;
+    static bool AcceptSpace(ModifierKeys keys){return (keys&~ModifierKeys.Shift)==0;}
+    void PauseRace(){
+        if(round==null||round.Finished||!stopwatch.IsRunning)return;
+        stopwatch.Stop();paused=true;raceTimer.Stop();feedback.Text="Paused · click to resume";
+    }
+    void ResumeRace(){
+        if(!paused || round==null || round.Finished)return;
+        paused=false;stopwatch.Start();raceTimer.Start();feedback.Text="Keep going!";
     }
     void StartRace()
     {
@@ -114,7 +136,7 @@ partial class Roxy
         Activate();
         string next;
         do { next=snippets[random.Next(snippets.Length)]; } while(round!=null && round.Target==next);
-        round=new TypingRound(next);
+        paused=false;round=new TypingRound(next);
         DismissMessage();
         ReturnHome();
         normal.Visibility=Visibility.Collapsed;
@@ -136,16 +158,16 @@ partial class Roxy
         humanBar.Width=174.0*round.Typed/round.Target.Length;
         dogBar.Width=174.0*round.Opponent/round.Target.Length;
         if(round.Finished) {
-            stopwatch.Stop(); raceTimer.Stop();
+            stopwatch.Stop();returnAt=lifetime.ElapsedMilliseconds+10000;raceTimer.Start();
             if(round.Won) { wins++; PlayCue("toy"); } else defeats++;
             score.Text="YOU  "+wins+"    /    ROXY  "+defeats;
-            feedback.Text=(round.Won?"You win!":"Roxy wins!")+"  Click or Enter to race again";
-        } else feedback.Text=!stopwatch.IsRunning?"Type the line to start. First to finish wins.":valid?"Keep going!":"Try the highlighted character again.";
+            feedback.Text=(round.Won?"You win!":"Roxy wins!")+"  Enter for rematch";
+        } else feedback.Text=!stopwatch.IsRunning?"Type the line to start.":valid?"Keep going!":"Try the highlighted character again.";
     }
     void EndRace()
     {
         bool wasRacing=round!=null;
-        raceTimer.Stop();stopwatch.Reset();round=null;
+        raceTimer.Stop();paused=false;stopwatch.Reset();round=null;
         if(wasRacing){ReturnHome();ScheduleInvitation();}
         track.Visibility=Visibility.Collapsed;normal.Visibility=Visibility.Visible;
         raceLink.Text="Race Roxy  ›";

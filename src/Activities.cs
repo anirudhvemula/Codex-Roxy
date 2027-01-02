@@ -116,14 +116,17 @@ partial class Roxy
     void TakeBreak(Activity what)
     {
         if(!IsVisible || quitting || round!=null || exhausted || what==Activity.Typing)return;
-        if(walk!=null)ReturnHome();
+        if(walk!=null){
+            var old=walk;walk=null;dog.Opacity=1;old.Close();
+            if(walk!=null || quitting || round!=null || exhausted || !IsVisible)return;
+        }
         props.Source=null;
         homeTime.Reset();
         nextBreakMs=random.Next(22000,46001);
         activity=what;frame=0;
         if(what==Activity.Walk) {
             var layer=WalkLayer.Begin(this,dog,sprites,random.Next(150,221));
-            if(activity!=Activity.Walk || !IsVisible || quitting){
+            if(walk!=null || activity!=Activity.Walk || !IsVisible || quitting){
                 if(layer!=null)layer.Close();
                 return;
             }

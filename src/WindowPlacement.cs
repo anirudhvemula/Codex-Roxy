@@ -15,6 +15,8 @@ internal sealed class WindowPlacement : IDisposable
     public sealed class Position
     {
         public string Monitor { get; set; }
+        public int? OriginX {get;set;}
+        public int? OriginY {get;set;}
         public int X { get; set; }
         public int Y { get; set; }
     }
@@ -28,13 +30,15 @@ internal sealed class WindowPlacement : IDisposable
     static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
     const uint KeepSizeAndZOrderWithoutActivation = 0x0001 | 0x0004 | 0x0010;
     readonly Window window;
+    readonly Action<string> report;
+    readonly bool isolated;
     readonly string file = Path.Combine(Environment.GetFolderPath(
         Environment.SpecialFolder.LocalApplicationData), "Codex-Roxy", "position.json");
     bool disposed;
 
-    public WindowPlacement(Window target)
+    public WindowPlacement(Window target,bool test,Action<string> notice)
     {
-        window = target;
+        window = target;isolated=test;report=notice;
         SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
     }
 
@@ -67,14 +71,7 @@ internal sealed class WindowPlacement : IDisposable
         catch (OverflowException) { return null; }
     }
 
-    static void Save(string path, Position position)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path));
-        var temp = path + ".tmp";
-        File.WriteAllText(temp, new JavaScriptSerializer().Serialize(position));
-        if (File.Exists(path)) File.Replace(temp, path, null);
-        else File.Move(temp, path);
-    }
+    static void Save(string path, Position position){LocalState.Save(path,position);}
 
     void Move(bool remember)
     {
@@ -93,21 +90,25 @@ internal sealed class WindowPlacement : IDisposable
         }
         else
         {
-            saved = Load(file);
+            saved = isolated?null:Load(file);
             screen = saved == null ? null : Screen.AllScreens.FirstOrDefault(s => s.DeviceName == saved.Monitor);
+            if(saved!=null && saved.OriginX.HasValue && saved.OriginY.HasValue){
+                var previous=Screen.AllScreens.FirstOrDefault(s=>s.Bounds.X==saved.OriginX && s.Bounds.Y==saved.OriginY);
+                if(previous!=null)screen=previous;
+            }
             if (screen == null) { screen = Screen.PrimaryScreen; saved = null; }
         }
         if (screen == null) return;
         var area = screen.WorkingArea;
         var target = Resolve(saved, area, current.Width, current.Height);
         if (!SetWindowPos(hwnd, IntPtr.Zero, target.X, target.Y, 0, 0, KeepSizeAndZOrderWithoutActivation)) return;
-        if (!remember) return;
+        if (!remember || isolated) return;
         try
         {
-            Save(file, new Position { Monitor = screen.DeviceName, X = target.X - area.X, Y = target.Y - area.Y });
+            Save(file, new Position { Monitor = screen.DeviceName, OriginX=screen.Bounds.X, OriginY=screen.Bounds.Y, X = target.X - area.X, Y = target.Y - area.Y });
         }
-        catch (IOException) { window.Title = "Roxy · Could not save position"; }
-        catch (UnauthorizedAccessException) { window.Title = "Roxy · Could not save position"; }
+        catch (IOException) { report("Position not saved"); }
+        catch (UnauthorizedAccessException) { report("Position not saved"); }
     }
 
     public void Restore() { Move(false); }

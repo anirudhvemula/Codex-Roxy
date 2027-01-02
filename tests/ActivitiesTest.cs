@@ -22,6 +22,11 @@ partial class Roxy
         path=WalkLayer.Route(new Rect(0,0,200,140),new Rect(0,0,112,118),180);
         Require(path.Length==0,"Use a seated trick if there is no room");
     }
+    static async Task WaitUntil(Func<bool> ready,int ms=8000){
+        var start=System.Diagnostics.Stopwatch.StartNew();
+        while(!ready() && start.ElapsedMilliseconds<ms)await Task.Delay(50);
+        if(!ready())throw new TimeoutException("Widget test timeout");
+    }
     async Task CheckActivities()
     {
         sounds.Muted=true;
@@ -44,7 +49,7 @@ partial class Roxy
         nextBreakMs=0;frame=0;Step();
         Require(activity==Activity.Walk && walk!=null && walk.IsVisible && !walk.ShowInTaskbar &&
                 !walk.IsHitTestVisible && !walk.ShowActivated,"Second break is a click-through walk");
-        await Task.Delay(5700);
+        await WaitUntil(()=>walk==null);
         Require(walk==null && dog.Opacity==1 && activity==Activity.Typing && Left==x && Top==y,
                 "Return to the original spot with fixed meters");
         TakeBreak(Activity.Walk);
@@ -57,7 +62,7 @@ partial class Roxy
         HideWidget();
         Require(!IsVisible && tray.Visible && !anim.IsEnabled && !ambience.IsEnabled && walk==null,"Hiding clears walks and pauses animations");
         showSignal.Set();
-        await Task.Delay(1250);
+        await WaitUntil(()=>IsVisible);
         Require(IsVisible && !ShowInTaskbar && anim.IsEnabled,"Relaunch signal restores the desktop widget");
         SetChat(ChatActivity.State.Working);
         var play=(Forms.ToolStripMenuItem)menu.Items["TakeBreak"];
@@ -94,6 +99,9 @@ partial class Roxy
         await Task.Delay(150);
         Require(bubble.IsOpen && words.Text.Contains("50 active") && words.ActualWidth>0 &&
                 active.Work==0 && activity==Activity.Coffee,"Reminder after 50 active minutes");
+        SetChat(ChatActivity.State.Waiting);
+        Require(bubble.IsOpen && activity==Activity.Coffee,"Reminder survives response completion");
+        SetChat(ChatActivity.State.Working);
         StartRace();
         active.Work=3000000;
         ConsiderMessage();
@@ -106,11 +114,15 @@ partial class Roxy
         ConsiderMessage();
         string first=words.Text;
         Require(bubble.IsOpen && active.Humor==0 && lastJoke>=0,"Timed joke");
+        SetChat(ChatActivity.State.Waiting);
+        Require(bubble.IsOpen && words.Text==first,"Joke survives response completion");
         play.DropDownItems[7].PerformClick();
         Require(words.Text!=first && bubble.IsOpen,"Manual joke does not repeat");
-        HideWidget();
+        active.Work=5000;HideWidget();
+        Require(active.Work==0,"Hide clears immediately");
         Require(!bubble.IsOpen && !speechTimer.IsEnabled,"Hide closes messages");
         await CheckMoods();
+        await CheckReview();
     }
     void RequireFrame(Activity name,int index)
     {
@@ -121,6 +133,8 @@ partial class Roxy
     [STAThread] public static void CheckDesktop()
     {
         CheckRoutes();
+        Meter.Check();WindowPlacement.Check();SoundSettings.Check();TypingRound.Check();
+        Require(true,"Timer, placement, sounds and race work offline");
         var app=new Application{ShutdownMode=ShutdownMode.OnExplicitShutdown};
         var roxy=new Roxy(true);
         app.Startup+=async delegate{

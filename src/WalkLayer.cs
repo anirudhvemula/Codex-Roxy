@@ -64,7 +64,13 @@ internal sealed class WalkLayer : Window
         WindowStartupLocation=WindowStartupLocation.Manual;
         Left=home.Left+Math.Min(0,dx); Top=home.Top+Math.Min(0,dy);
         Width=home.Width+Math.Abs(dx); Height=home.Height+Math.Abs(dy);
-        puppy=new Image { Width=home.Width, Height=home.Height, RenderTransform=shift };
+        var transforms=new TransformGroup();
+        transforms.Children.Add(new ScaleTransform(1.11,1.11,home.Width/2,home.Height));
+        transforms.Children.Add(shift);
+        puppy=new Image { Width=home.Width, Height=home.Height, RenderTransform=transforms };
+        Left-=home.Width*.06;Top-=home.Height*.12;
+        Width+=home.Width*.12;Height+=home.Height*.12;
+        Canvas.SetLeft(puppy,home.Width*.06);Canvas.SetTop(puppy,home.Height*.12);
         var canvas=new Canvas();canvas.Children.Add(puppy);Content=canvas;
         SourceInitialized+=delegate{
             var hwnd=new WindowInteropHelper(this).Handle;

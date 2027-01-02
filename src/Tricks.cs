@@ -14,10 +14,14 @@ partial class Roxy
         sequence.Add(new Pose(0,4,530));
         return sequence.ToArray();
     }
+    long nextGreeting;
     void Greet()
     {
         if(activity==Activity.Attention || activity==Activity.Fetch)TakeBreak(Activity.Happy);
-        else if(activity==Activity.Typing || activity==Activity.Wait)TakeBreak(Activity.Wave);
+        else if((activity==Activity.Typing || activity==Activity.Wait) && lifetime.ElapsedMilliseconds>=nextGreeting){
+            nextGreeting=lifetime.ElapsedMilliseconds+4000;
+            TakeBreak(Activity.Wave);
+        }
     }
     static Transform PoseTransform(Activity action,int index)
     {
@@ -28,7 +32,14 @@ partial class Roxy
     }
 
     // Same view box as the embedded animation frames, independent of screen DPI.
+    static readonly ImageSource[] blankets=new ImageSource[24];
     static ImageSource DrawProps(Activity action,int index)
+    {
+        if(action!=Activity.Nap)return CreateProps(action,index);
+        int slot=index%blankets.Length;
+        return blankets[slot]??(blankets[slot]=CreateProps(action,slot));
+    }
+    static ImageSource CreateProps(Activity action,int index)
     {
         if(action!=Activity.Coffee && action!=Activity.Nap && action!=Activity.Fetch &&
            action!=Activity.Attention && action!=Activity.Happy)return null;
@@ -53,7 +64,7 @@ partial class Roxy
                 dc.Pop();dc.Pop();
             }
         }
-        art.Freeze();return new DrawingImage(art);
+        art.Freeze();var image=new DrawingImage(art);image.Freeze();return image;
     }
     static void DrawBall(DrawingContext dc,int index)
     {

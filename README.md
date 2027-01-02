@@ -8,7 +8,7 @@ I asked Codex to build me a dog who could fetch my remaining Codex allowance.
 
 By the time he learned, there was considerably less to fetch.
 
-Roxy turns up on your Windows desktop, tracks your **five-hour and weekly Codex usage**, and barks at **90%**. He also thinks he can outtype you. He has four paws and absolutely no respect for your résumé.
+Roxy turns up on your Windows desktop, tracks the **usage windows your Codex account reports**, and barks at **90%**. He also thinks he can outtype you. He has four paws and absolutely no respect for your résumé.
 
 **[Download the Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi)** · [Get the portable EXE](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) · [View releases and checksums](https://github.com/anirudhvemula/Codex-Roxy/releases/latest)
 
@@ -23,7 +23,7 @@ You’ll need Windows 10 or 11 (x64), .NET Framework 4.8 or later, and the Micro
 | [Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi) | Adds Roxy to your Start menu. Choose whether he starts at sign-in, then select **Show Roxy on the desktop** on the last screen. |
 | [Portable Roxy.exe](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) | Save it and double-click. No installation or startup shortcut. Ideal for fostering. |
 
-Quit any running copy before updating. Both downloads are unsigned, so Windows may show an unknown publisher warning. You can check either file against [SHA256SUMS.txt](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt).
+The installer asks a running installed copy to quit before updating it. Quit portable copies and older versions manually first. Both downloads are unsigned, so Windows may show an unknown publisher warning. You can check either file against [SHA256SUMS.txt](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt).
 
 **Where did the dog go?** Roxy opens at his saved spot, or near the bottom right on first launch. He keeps a tray icon near the clock and stays off the taskbar. Click the tray icon to hide or show him. Launching the EXE again brings him back without creating a second dog.
 
@@ -31,9 +31,11 @@ Quit any running copy before updating. Both downloads are unsigned, so Windows m
 
 ![Roxy waiting, fetching a prompt, coding and napping when the limit runs out](assets/Moods.png)
 
-* **Waiting for you** — Roxy puts the laptop away. After about 12 seconds he fetches a tiny terminal tennis ball. “I know fetch. You know prompts. Team up?” Hover to give him a pet. He’ll wait at least three minutes between invitations, and repeats only while you’re active. Uncheck **Prompt nudges** in the tray for quiet company.
+* **Waiting for you** — Roxy puts the laptop away. After about 12 seconds of waiting while you’re active he fetches a tiny terminal tennis ball. “I know fetch. You know prompts. Team up?” Hover to give him a pet. He’ll wait at least three minutes between invitations, and repeats only while you’re active. Uncheck **Prompt nudges** in the tray for quiet company.
 * **ChatGPT working** — Back to the laptop, with his usual short breaks. A new response clears his invitation even if he’s mid-fetch.
-* **Out of prompts** — At 100% of either reported limit, Roxy gives you the sad eyes and gets under his blanket. The meters keep counting down. He wakes when a refresh clears all exhausted windows. You can still challenge him to a local typing race.
+* **Approval needed** — If Roxy recognizes a pair of approval and rejection buttons, he calls you over. You make the decision in ChatGPT.
+* **Out of prompts** — Roxy gives you the sad eyes and gets under his blanket when Codex reports a block. He accounts for available credits and explicit spend restrictions. A reset timer triggers a fresh check. If permission information is missing, a full meter can put him to sleep, but the clock alone won’t wake him. Break reminders and local typing races still work.
+* **Giving a presentation?** Turn on **Hide in full screen** in the tray menu. Roxy hides during a detected presentation or full-screen app and comes back when it ends. You can still hide him manually.
 
 Right-click the tray icon to see his current state. While the widget is visible and has capacity, Roxy checks the Windows ChatGPT or Codex desktop app about once a second via Windows UI Automation. He looks for the prompt control and buttons such as **Stop**, **Send** and **Dictate**. If a dialog hides those controls, he checks for a live task indicator such as **Thinking** or **Running command** in the thread.
 
@@ -59,11 +61,11 @@ Roxy now has a coffee mug, a nap blanket and a performance review coming up. Whe
 
 Choose **Race Roxy** in the tray menu or click the button under his laptop. Type the highlighted line exactly, including spaces. Your first keystroke starts the clock. A typo flashes red so you can retry that character. Roxy types one character every 360 ms.
 
-The first to finish wins. Press **Enter** for a rematch or **Esc** to return to usage. Scores last until you quit. The race only handles input while its panel has focus. The snippets are local and never executed. Nobody is giving a Labrador shell access.
+The race pauses if the panel loses focus. Click it to resume. The first to finish wins. Press **Enter** for a rematch or **Esc** to return to usage. The result screen returns to usage after ten seconds. Scores last until you quit. The race only handles input while its panel has focus. The snippets are local and never executed. Nobody is giving a Labrador shell access.
 
 ## The 90% bark
 
-Roxy barks once when he first sees either reported window at or above 90% used. If both cross together, he barks once. He remembers the alert across restarts until the window resets. High usage also turns the meter coral and adds a red dot to the tray icon.
+Roxy barks once when he first sees either reported window at or above 90% used. If both cross together, he barks once. He remembers the alert across restarts. When usage drops below 85%, he arms the next bark even if the previous reset time hasn’t arrived. High usage also turns the meter coral and adds a red dot to the tray icon.
 
 | Tray control | What you hear |
 | --- | --- |
@@ -93,11 +95,11 @@ He can fetch a limit. He can’t raise one. We’re working on “leave it.”
 
 **Why does one meter show dashes?**
 
-Roxy only shows the limits Codex reports for your account. If a window is missing, dashes mean the reading is unavailable. If a refresh fails, Roxy marks the last reading as stale and retries automatically. Check that Codex is installed and signed in if he stays offline.
+Roxy hides absent windows. For accounts with a single window he uses the spare space for his activity and available reset count when reported. Dashes mean a reading expired or is unavailable. If a refresh fails, Roxy marks the last reading as stale and retries automatically. Check that Codex is installed and signed in if he stays offline.
 
 **Does he read my code?**
 
-Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. Roxy uses the computer clock and the reset times Codex supplies. He keeps usage percentages in memory. Under `%LOCALAPPDATA%\Codex-Roxy`, he saves his location in `position.json` and his sound, reminder and joke preferences and alerted windows’ reset times in `sound.json`. He never reads your editor or records keystrokes outside the game.
+Roxy asks the installed Codex app server for `account/rateLimits/read` over standard input and output. Codex handles sign-in. Roxy uses the computer clock and the reset times Codex supplies. He keeps usage percentages in memory. Under `%LOCALAPPDATA%\Codex-Roxy`, he saves his location in `position.json` and his sound, reminder and joke preferences and alerted windows’ reset times in `sound.json`. He keeps the previous settings in `sound.json.bak`. When saving recovered preferences he preserves a damaged original separately. An unexpected managed error can leave a local `last-error.txt` containing the time, exception type and method name. He never reads your editor or records keystrokes outside the game.
 
 **Is he actually watching me?**
 
@@ -112,11 +114,13 @@ Download and extract this repository, or clone it with Git. In PowerShell, from 
 Start-Process "$env:LOCALAPPDATA\Programs\Codex-Roxy\Roxy.exe"
 ```
 
+For a Windows Installer installation, use the MSI to upgrade. If you use a standalone Codex CLI without the Store app, you can set `ROXY_CODEX_EXE` to the full path of a trusted `codex.exe` that supports the app server.
+
 The script builds the app with the Windows .NET Framework compiler. It copies Roxy to your per-user Programs folder and adds a shortcut called **Codex-Roxy** to your Startup folder. To install without sign-in startup, run `.\install.ps1 -NoStartup`. To build a portable copy without installing it, run `.\build.ps1` and open `bin\Roxy.exe`.
 
 To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and run `.\package.ps1 -WixBin 'C:\path\to\wix'` with the folder containing `candle.exe` and `light.exe`. The three release files are written to `bin`.
 
-Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions. The test also uses a mock composer and simulated account limits to check waiting, working, sleep and recovery.
+Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions. The test uses a mock composer, synthetic account responses and temporary files. It runs without a Codex login. To check a real transition, run `.\tests\live-idle.ps1 -Report .\bin\idle.txt` with a fresh report name while ChatGPT is working. The same Roxy process must match working and four consecutive idle readings.
 
 ## Uninstall
 
@@ -126,7 +130,7 @@ Right-click the tray icon and choose **Quit Roxy** first.
 - **Portable** — Delete the downloaded executable.
 - **PowerShell installation** — Open the Startup folder with `shell:startup` and remove **Codex-Roxy.lnk**. Delete the `Codex-Roxy` folder under `%LOCALAPPDATA%\Programs`.
 
-To clear saved preferences, remove `position.json` and `sound.json` from `%LOCALAPPDATA%\Codex-Roxy`.
+To clear saved preferences, remove `position.json`, `sound.json`, any backups, damaged copies and the optional error log from `%LOCALAPPDATA%\Codex-Roxy`.
 
 ---
 

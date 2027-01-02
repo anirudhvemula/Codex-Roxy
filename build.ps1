@@ -16,6 +16,6 @@ $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*
     Select-Object -ExpandProperty FullName
 $outDir = Join-Path $PSScriptRoot 'bin'
 New-Item -ItemType Directory -Path $outDir -Force | Out-Null
-& $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /optimize+ "/win32icon:$PSScriptRoot\assets\Roxy.ico" "/out:$outDir\Roxy.exe" @refs @frames @sources
+& $compiler /nologo /codepage:65001 /target:winexe "/win32manifest:$PSScriptRoot\src\app.manifest" /platform:x64 /optimize+ "/win32icon:$PSScriptRoot\assets\Roxy.ico" "/out:$outDir\Roxy.exe" @refs @frames @sources
 if ($LASTEXITCODE -ne 0) { throw 'Roxy build failed.' }
 Write-Output "Built $outDir\Roxy.exe"

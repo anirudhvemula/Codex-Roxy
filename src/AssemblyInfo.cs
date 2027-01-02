@@ -4,6 +4,11 @@ using System.Reflection;
 [assembly: AssemblyDescription("Codex usage and reset timers for Windows")]
 [assembly: AssemblyCompany("anirudhvemula")]
 [assembly: AssemblyProduct("Codex-Roxy")]
-[assembly: AssemblyVersion("1.6.1.0")]
-[assembly: AssemblyFileVersion("1.6.1.0")]
-[assembly: AssemblyInformationalVersion("1.6.1")]
+[assembly: AssemblyVersion(BuildVersion.Value+".0")]
+[assembly: AssemblyFileVersion(BuildVersion.Value+".0")]
+[assembly: AssemblyInformationalVersion(BuildVersion.Value)]
+
+internal static class BuildVersion
+{
+    internal const string Value="1.7.0";
+}

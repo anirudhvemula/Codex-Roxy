@@ -94,14 +94,16 @@ partial class Roxy
     }
     void CheckIn()
     {
-        if(!IsVisible || exhausted || (sounds.BreakMinutes==0 && !sounds.DogJokes && !sounds.PromptNudges)){
+        if(!IsVisible || (sounds.BreakMinutes==0 && !sounds.DogJokes && !sounds.PromptNudges)){
             active.Clear();return;
         }
         var input=new LastInput { Size=(uint)Marshal.SizeOf(typeof(LastInput)) };
         if(!GetLastInputInfo(ref input))return;
         uint now=unchecked((uint)Environment.TickCount);
-        if(active.Sample(now,unchecked(now-input.Tick)))ConsiderMessage();
-        else if(firstInvitation)ConsiderInvitation();
+        SampleActivity(now,unchecked(now-input.Tick));
+    }
+    void SampleActivity(uint now,uint idle){
+        if(active.Sample(now,idle))ConsiderMessage();
     }
     void ConsiderInvitation()
     {
@@ -110,14 +112,14 @@ partial class Roxy
     }
     void ConsiderMessage()
     {
-        if(!IsVisible || exhausted || round!=null || activity!=Home || bubble.IsOpen || menu.Visible)return;
+        if(!IsVisible || round!=null || activity!=Home || bubble.IsOpen || menu.Visible)return;
         if(sounds.BreakMinutes>0 && active.Work>=sounds.BreakMinutes*60000L){
             active.Work=0;
             quietUntil=lifetime.ElapsedMilliseconds+300000;
             ResetJokes();
             TakeBreak(Activity.Coffee);
             Say(sounds.BreakMinutes+" active minutes! Let’s stretch our legs and grab some water.",14);
-        }else if(sounds.DogJokes && active.Humor>=jokeDelay)TellJoke();
+        }else if(!exhausted && sounds.DogJokes && active.Humor>=jokeDelay)TellJoke();
         else ConsiderInvitation();
     }
     void AddCompanionMenu()
@@ -134,7 +136,7 @@ partial class Roxy
         foreach(int minutes in new[]{30,50,90,0}){
             int interval=minutes;
             var choice=new Forms.ToolStripMenuItem(interval==0?"Off":interval+" active minutes");
-            choice.Checked=sounds.BreakMinutes==interval;
+            choice.Tag=interval;choice.Checked=sounds.BreakMinutes==interval;
             choice.Click+=delegate{
                 sounds.BreakMinutes=interval;
                 active.Work=0;
@@ -148,5 +150,9 @@ partial class Roxy
             Checked=sounds.DogJokes, CheckOnClick=true, Name="Jokes"};
         humor.Click+=delegate{sounds.DogJokes=humor.Checked;ResetJokes();SaveSound();};
         menu.Items.Add(humor);
+        menu.Opening+=delegate{
+            nudge.Checked=sounds.PromptNudges;humor.Checked=sounds.DogJokes;
+            foreach(Forms.ToolStripMenuItem item in reminders.DropDownItems)item.Checked=(int)item.Tag==sounds.BreakMinutes;
+        };
     }
 }

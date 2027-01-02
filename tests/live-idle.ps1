@@ -19,17 +19,28 @@ function Test-ChatButton($root,[string]$name) {
 }
 function Get-ChatState {
     $state='Unknown'
-    foreach($app in (Get-Process -Name ChatGPT,Codex -ErrorAction SilentlyContinue)){
-        if($app.MainWindowHandle -eq 0){continue}
-        $root=[Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
-        if(!$root){continue}
-        foreach($name in 'Stop','Stop generating','Queue','Running command','Thinking'){
-            if(Test-ChatButton $root $name){return 'Working'}
+    $apps=@(Get-Process -Name ChatGPT,Codex -ErrorAction SilentlyContinue)
+    try {
+        foreach($app in $apps){
+            if($app.MainWindowHandle -eq 0){continue}
+            $root=[Windows.Automation.AutomationElement]::FromHandle($app.MainWindowHandle)
+            if(!$root){continue}
+            $edit=[Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::ControlTypeProperty,[Windows.Automation.ControlType]::Edit)
+            foreach($box in $root.FindAll($tree,$edit)){
+                if($box.Current.IsOffscreen -or !$box.Current.IsEnabled){continue}
+                if($box.Current.ClassName -notmatch '\bProseMirror\b' -and $box.Current.AutomationId -ne 'prompt-textarea'){continue}
+                $panel=[Windows.Automation.TreeWalker]::ControlViewWalker.GetParent($box)
+                if(!$panel -or $panel.Current.ControlType -in @([Windows.Automation.ControlType]::Document,[Windows.Automation.ControlType]::Window)){continue}
+                foreach($name in 'Stop','Stop generating','Queue','Steer'){
+                    if(Test-ChatButton $panel $name){return 'Working'}
+                }
+                foreach($name in 'Dictate','Send','Start voice mode','Send message'){
+                    if(Test-ChatButton $panel $name){$state='Ready';break}
+                }
+            }
         }
-        foreach($name in 'Dictate','Send','Start voice mode','Send message'){
-            if(Test-ChatButton $root $name){$state='Ready';break}
-        }
-    }
+    } finally {foreach($app in $apps){$app.Dispose()}}
     return $state
 }
 function Get-PetState([int]$processId) {
@@ -38,7 +49,7 @@ function Get-PetState([int]$processId) {
     foreach($window in $desktop.FindAll([Windows.Automation.TreeScope]::Children,$owner)){
         if($window.Current.Name -notlike 'Roxy*' -or $window.Current.IsOffscreen){continue}
         foreach($node in $window.FindAll($tree,[Windows.Automation.Condition]::TrueCondition)){
-            if($node.Current.Name -match '^Roxy . (ChatGPT is working|Waiting for a prompt|Standing by|Napping until reset|Racing you)$'){
+            if($node.Current.Name -match '^Roxy . (ChatGPT is working|Waiting for a prompt|Standing by|Needs your approval|Napping until reset|Racing you)$'){
                 return $Matches[1]
             }
         }
@@ -62,7 +73,10 @@ while($timer.Elapsed.TotalSeconds -lt $Seconds){
             $worked=$false;$stable=0;$last=''
         }
         if(!$pet){
-            $candidate=Get-Process -Name Roxy -ErrorAction SilentlyContinue | Select-Object -First 1
+            $candidate=$null
+            foreach($item in (Get-Process -Name Roxy -ErrorAction SilentlyContinue)){
+                if(!$candidate){$candidate=$item}else{$item.Dispose()}
+            }
             if($candidate){
                 # Keep a handle open so a later exit can be distinguished from a UI lookup failure.
                 $null=$candidate.Handle

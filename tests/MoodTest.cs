@@ -57,6 +57,8 @@ partial class Roxy
             Func<ChatActivity.State> probe=()=>ChatActivity.Inspect(AutomationElement.FromHandle(handle));
             await Task.Delay(150);
             Require(await Task.Run(probe)==ChatActivity.State.Waiting,"Send is idle despite unrelated Stop button");
+            action.Content="Cancel dictation";w.UpdateLayout();
+            Require(await Task.Run(probe)!=ChatActivity.State.Working,"Dictation is not a work request");
             action.Content="Stop";
             w.UpdateLayout();
             Require(await Task.Run(probe)==ChatActivity.State.Working,"Composer Stop overrides Dictate");
@@ -68,6 +70,13 @@ partial class Roxy
             root.Children.Remove(box);
             w.UpdateLayout();
             Require(await Task.Run(probe)==ChatActivity.State.Unknown,"No composer is unconfirmed");
+            var decisions=new GroupBox();
+            var actions=new StackPanel();
+            actions.Children.Add(new Button{Content="Allow once"});
+            actions.Children.Add(new Button{Content="Deny"});
+            decisions.Content=actions;root.Children.Add(decisions);w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Approval,"Paired approval controls");
+            root.Children.Remove(decisions);
             var indicator=new TaskIndicator {Content="Running command"};
             root.Children.Add(indicator);
             w.UpdateLayout();
@@ -114,7 +123,11 @@ partial class Roxy
         Require(activity==Activity.Wait && !bubble.IsOpen,"No repeated prompt during cooldown");
         quietUntil=0;sounds.PromptNudges=false;ConsiderMessage();
         Require(activity==Activity.Wait && !bubble.IsOpen,"Optional prompt nudges");
-        sounds.PromptNudges=true;ConsiderMessage();
+        sounds.PromptNudges=true;
+        SampleActivity(70000,65000);
+        Require(!bubble.IsOpen && quietUntil==0,"No prompt nudges while away");
+        SampleActivity(71000,0);
+        Require(bubble.IsOpen && invitationOpen,"Nudge on return");
         SetChat(ChatActivity.State.Working);
         Require(activity==Activity.Typing && dog.Source==laptop[0] && !bubble.IsOpen && props.Source==null,
             "New prompt clears invitation and resumes typing");
@@ -147,12 +160,14 @@ partial class Roxy
         HideWidget();ShowWidget();
         Require(activity==Activity.Sleep,"Sleep survives hide and reopen");
         SetChat(ChatActivity.State.Working);SetLimits(a,b,500);
-        Require(activity==Activity.Typing && props.Source==null,"Expired readings permit work again");
+        Require(activity==Activity.Sleep,"Expired readings cannot grant access");
+        SetLimits(null,null,501,true);
+        Require(activity==Activity.Typing && props.Source==null,"Server confirms recovery");
         SetChat(ChatActivity.State.Waiting);StartRace();
         SetLimits(null,new Bucket{usedPercent=100},600);
         Require(activity==Activity.Typing && round!=null,"A manual race remains playable");
         EndRace();Require(activity==Activity.Sleep,"Return from the race to a weekly limit nap");
-        SetLimits(null,new Bucket{usedPercent=1},700);
+        SetLimits(null,new Bucket{usedPercent=1},700,true);
         Require(activity==Activity.Wait,"Wake to idle when capacity returns");
     }
 }
