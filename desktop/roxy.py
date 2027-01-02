@@ -41,6 +41,8 @@ class Roxy(QWidget):
                          Qt.WindowType.WindowStaysOnTopHint)
         self.setWindowTitle("Codex Roxy")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        if os_ui.MAC:
+            self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setFixedSize(264, 314)
         self.setMouseTracking(True)
         self.cfg = settings
@@ -74,6 +76,7 @@ class Roxy(QWidget):
         self.detected.connect(self.set_state)
         self.restore()
         if not test:
+            self.build_menu()
             self.tray.show()
             self.animate = QTimer(self, interval=125)
             self.animate.timeout.connect(self.tick)
@@ -138,6 +141,8 @@ class Roxy(QWidget):
             self.say("Move Roxy to a permanent folder and try again.")
 
     def toggle(self):
+        if self.race:
+            self.competition()
         self.setVisible(not self.isVisible())
         if self.isVisible():
             self.restore()
@@ -214,6 +219,8 @@ class Roxy(QWidget):
 
     def check(self):
         now = time.monotonic()
+        if not self.isVisible() and not self.tray.isSystemTrayAvailable():
+            self.toggle()
         if now >= self.refresh_at:
             self.refresh()
         if self.mode == "auto" and not self.probing:
@@ -436,6 +443,8 @@ def main():
             for name in ("bark", "keys", "toy"):
                 assert (ASSETS / (name + ".wav")).read_bytes()[:4] == b"RIFF"
             pet.build_menu()
+            assert core.VERSION in pet.menu.actions()[0].text()
+            os_ui.idle_seconds()
             pet.set_state("working")
             pet.accept({"rateLimits": {"primary": {"usedPercent": 90, "windowDurationMins": 300},
                                        "secondary": {"usedPercent": 12, "windowDurationMins": 10080}}})

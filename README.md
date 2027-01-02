@@ -8,13 +8,28 @@ I asked Codex to build me a dog who could fetch my remaining Codex allowance.
 
 By the time he learned, there was considerably less to fetch.
 
-Roxy turns up on your Windows desktop, tracks the **usage windows your Codex account reports**, and barks at **90%**. He also thinks he can outtype you. He has four paws and absolutely no respect for your résumé.
+Roxy turns up on your Mac, Linux or Windows desktop, tracks the **usage windows your Codex account reports**, and barks at **90%**. He also thinks he can outtype you. He has four paws and absolutely no respect for your résumé.
 
-**[Download the Windows installer](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi)** · [Get the portable EXE](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe) · [View releases and checksums](https://github.com/anirudhvemula/Codex-Roxy/releases/latest)
+**[Download Roxy](https://github.com/anirudhvemula/Codex-Roxy/releases/latest)** · [Check SHA-256 hashes](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt)
 
 <br clear="right">
 
 ## Bring Roxy home
+
+### macOS and Linux
+
+One dog, four new builds. Still no plans to support the vacuum cleaner.
+
+| Desktop | Download | Getting started |
+| --- | --- | --- |
+| macOS | [Apple silicon](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-macOS-arm64.dmg) · [Intel](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-macOS-x64.dmg) | Drag Roxy to Applications. The app is ad-hoc signed and has no Apple notarization. Gatekeeper may block it. |
+| Linux | [x64](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Linux-x64.tar.gz) · [ARM64](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Linux-arm64.tar.gz) | Extract and run `./Roxy/Roxy`. Keep the folder together. Tested on Ubuntu 22.04 x64 and 24.04 ARM64 with X11. |
+
+Sign in to the Codex CLI for live usage. Right-click Roxy for startup, sounds, break reminders and activity settings. **Auto** follows local Codex turn status where available. It can’t detect standalone ChatGPT or browser activity. Wayland may limit tray support and positioning. See the [Mac and Linux guide](desktop/README.md) for setup, dependencies, privacy and platform differences.
+
+### Windows
+
+The rest of this guide covers the Windows version.
 
 You’ll need Windows 10 or 11 (x64), .NET Framework 4.8 or later, and the Microsoft Store version of the Codex desktop app. Open Codex and sign in first.
 
@@ -105,7 +120,7 @@ Roxy asks the installed Codex app server for `account/rateLimits/read` over stan
 
 He’s looking straight out of an [animation frame](assets/Roxy.gif). No camera, no screen capture, just excellent eye contact. The Windows widget uses the [original sprite sheet](assets/spritesheet.png) alongside the laptop frames and works independently of the ChatGPT pet.
 
-## Build from source
+## Build from source on Windows
 
 Download and extract this repository, or clone it with Git. In PowerShell, from the repository folder, run
 
@@ -122,7 +137,7 @@ To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github
 
 Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions. The test uses a mock composer, synthetic account responses and temporary files. It runs without a Codex login. To check a real transition, run `.\tests\live-idle.ps1 -Report .\bin\idle.txt` with a fresh report name while ChatGPT is working. The same Roxy process must match working and four consecutive idle readings.
 
-## Uninstall
+## Uninstall on Windows
 
 Right-click the tray icon and choose **Quit Roxy** first.
 

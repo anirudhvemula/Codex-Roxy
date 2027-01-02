@@ -65,7 +65,8 @@ def read_usage():
             return request(2, "account/rateLimits/read", {})
         finally:
             timeout.cancel()
-            process.terminate()
+            if process.poll() is None:
+                process.terminate()
             try:
                 process.wait(timeout=2)
             except subprocess.TimeoutExpired:
@@ -88,7 +89,7 @@ def activity(home=None, now=None):
                 "AND started_at BETWEEN ? AND ?", (now - 3600, now + 5)).fetchall()
             if rows or conn.execute("SELECT 1 FROM thread_turns LIMIT 1").fetchone():
                 return "working" if any(s == "inProgress" for s, _ in rows) else "waiting"
-    except (OSError, sqlite3.Error):
+    except (OSError, sqlite3.Error, RuntimeError, ValueError):
         pass
     return "unknown"
 
@@ -137,7 +138,7 @@ def parse(result, now, asleep=False):
     for name in ("primary", "secondary"):
         item = selected.get(name) or {}
         used = item.get("usedPercent")
-        if not isinstance(used, (float, int)) or not math.isfinite(used) or used < 0:
+        if isinstance(used, bool) or not isinstance(used, (float, int)) or not math.isfinite(used) or used < 0:
             continue
         reset = item.get("resetsAt")
         windows.append(Window(int(item.get("windowDurationMins") or 0),
