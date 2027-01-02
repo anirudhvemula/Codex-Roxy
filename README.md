@@ -40,6 +40,14 @@ You’ll need Windows 10 or 11 (x64), .NET Framework 4.8 or later, and the Micro
 
 The installer asks a running installed copy to quit before updating it. Quit portable copies and older versions manually first. Both downloads are unsigned, so Windows may show an unknown publisher warning. You can check either file against [SHA256SUMS.txt](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/SHA256SUMS.txt).
 
+#### Upgrading Roxy on Windows
+
+Use the same installation method you started with. Your saved position, sound settings and reminders live outside the executable.
+
+- **Windows installer** — Run the [latest MSI](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy-Setup-x64.msi) and keep your preferred sign-in option.
+- **Portable EXE** — Quit Roxy from the tray, replace the old EXE with the [latest download](https://github.com/anirudhvemula/Codex-Roxy/releases/latest/download/Roxy.exe), then open it.
+- **PowerShell installation** — Quit Roxy and replace `%LOCALAPPDATA%\Programs\Codex-Roxy\Roxy.exe` with the latest EXE. Open it again. An existing startup shortcut will still work.
+
 **Where did the dog go?** Roxy opens at his saved spot, or near the bottom right on first launch. He keeps a tray icon near the clock and stays off the taskbar. Click the tray icon to hide or show him. Launching the EXE again brings him back without creating a second dog.
 
 ## Throw a prompt. He’ll fetch.
@@ -135,7 +143,23 @@ The script builds the app with the Windows .NET Framework compiler. It copies Ro
 
 To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and run `.\package.ps1 -WixBin 'C:\path\to\wix'` with the folder containing `candle.exe` and `light.exe`. The three release files are written to `bin`.
 
-Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions. The test uses a mock composer, synthetic account responses and temporary files. It runs without a Codex login. To check a real transition, run `.\tests\live-idle.ps1 -Report .\bin\idle.txt` with a fresh report name while ChatGPT is working. The same Roxy process must match working and four consecutive idle readings.
+Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions. The test uses a mock composer, synthetic account responses and temporary files. It runs without a Codex login.
+
+### Check the live working-to-idle transition
+
+With Roxy visible, open PowerShell in the repository folder. Start a prompt in ChatGPT or Codex that will take a little while to finish, then run
+
+```powershell
+$report = ".\roxy-idle-$(Get-Date -Format 'yyyyMMdd-HHmmss').log"
+.\tests\live-idle.ps1 -Report $report -Seconds 240
+Get-Content -LiteralPath $report
+```
+
+Keep the conversation open and let the response finish. The test checks the visible composer controls and Roxy’s status. It doesn’t save your prompts or replies.
+
+- **PASS** means the same Roxy process matched the working state, then showed **Waiting for a prompt** for four consecutive samples while the composer was ready.
+- **INCONCLUSIVE** means the test missed part of the transition. Check that both windows are visible, Roxy is out of race mode and your usage limit hasn’t put him to sleep. Try again during a longer response.
+
 
 ## Uninstall on Windows
 
