@@ -25,6 +25,7 @@ partial class Roxy
     async Task CheckActivities()
     {
         sounds.Muted=true;
+        SetChat(ChatActivity.State.Working);
         StartDesktop();
         await Task.Delay(400);
         Require(IsVisible && !ShowInTaskbar && !ShowActivated && tray.Visible,"Visible widget and tray, no taskbar button");
@@ -58,6 +59,7 @@ partial class Roxy
         showSignal.Set();
         await Task.Delay(1250);
         Require(IsVisible && !ShowInTaskbar && anim.IsEnabled,"Relaunch signal restores the desktop widget");
+        SetChat(ChatActivity.State.Working);
         var play=(Forms.ToolStripMenuItem)menu.Items["TakeBreak"];
         play.DropDownItems[2].PerformClick();
         Require(activity==Activity.Bounce,"Manual tray trick");
@@ -81,7 +83,7 @@ partial class Roxy
         Require(activity==Activity.Nap && props.Source!=null,"Nap with blanket");
         play.DropDownItems[6].PerformClick();Greet();
         Require(activity==Activity.Happy && props.Source!=null,"Respond to petting");
-        ResumeTyping();
+        ReturnHome();
         Require(props.Source==null,"Clear decorations");
         active.Clear();sounds.BreakMinutes=50;sounds.DogJokes=false;
         for(uint i=0;i<3000000;i+=1000)active.Sample(i,10);
@@ -108,6 +110,7 @@ partial class Roxy
         Require(words.Text!=first && bubble.IsOpen,"Manual joke does not repeat");
         HideWidget();
         Require(!bubble.IsOpen && !speechTimer.IsEnabled,"Hide closes messages");
+        await CheckMoods();
     }
     void RequireFrame(Activity name,int index)
     {

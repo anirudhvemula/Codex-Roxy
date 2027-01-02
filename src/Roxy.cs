@@ -46,7 +46,7 @@ partial class Roxy : Window {
             api=Process.Start(start);
             api.BeginErrorReadLine();
             api.StandardInput.AutoFlush=true;
-            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.5.0""}}}");
+            api.StandardInput.WriteLine(@"{""id"":1,""method"":""initialize"",""params"":{""clientInfo"":{""name"":""roxy_usage"",""title"":""Roxy Usage"",""version"":""1.6.0""}}}");
             await Read(api,1);
             api.StandardInput.WriteLine(@"{""method"":""initialized""}");
         }
@@ -136,6 +136,7 @@ partial class Roxy : Window {
             var shortWindow=windows.FirstOrDefault(x=>x!=null&&x.windowDurationMins==300);
             var longWindow=windows.FirstOrDefault(x=>x!=null&&x.windowDurationMins==10080);
             five.Set(shortWindow);week.Set(longWindow);
+            SetLimits(shortWindow,longWindow,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             TickBoth();last=DateTime.Now;error=null;status.Text="Updated "+last.ToString("h:mm tt");
             Alert(shortWindow,longWindow);
         } catch(Exception ex) {
@@ -158,6 +159,7 @@ partial class Roxy : Window {
         t.MouseEnter+=delegate{t.Foreground=Brushes.White;};t.MouseLeave+=delegate{t.Foreground=ColorOf("D2DFE6");};return t;
     }
     Roxy(bool isolated=false){
+        isolatedInstance=isolated;
         stopSignal=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,
             isolated?null:@"Local\CodexRoxyQuit");
         showSignal=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,
@@ -167,7 +169,6 @@ partial class Roxy : Window {
         LoadAnimations();
         var root=new StackPanel{Orientation=Orientation.Horizontal};
         var pet=new StackPanel { VerticalAlignment=VerticalAlignment.Center };
-        dog.ToolTip="Roxy · Drag to move";
         dog.MouseEnter+=delegate{Greet();};
         var stage=new Grid {Width=112,Height=118};
         stage.Children.Add(dog);stage.Children.Add(props);
@@ -187,7 +188,7 @@ partial class Roxy : Window {
         var placement=new WindowPlacement(this);
         MouseLeftButtonDown+=(s,e)=>{
             if(e.ButtonState!=MouseButtonState.Pressed)return;
-            if(activity==Activity.Walk)ResumeTyping();
+            if(activity==Activity.Walk)ReturnHome();
             DragMove();
             placement.Remember();
         };
@@ -196,11 +197,12 @@ partial class Roxy : Window {
         ticker.Tick+=async(s,e)=>{
             if(stopSignal.WaitOne(0)){Quit();return;}
             if(showSignal.WaitOne(0))ShowWidget();
+            CheckChat();
             CheckIn();
             if(TickBoth()&&!busy)await Update();
         };
         anim.Tick+=delegate{Step();};refresh.Interval=TimeSpan.FromSeconds(60);refresh.Tick+=async(s,e)=>await Update();
-        LocationChanged+=delegate{DismissMessage();if(activity==Activity.Walk)ResumeTyping();};
+        LocationChanged+=delegate{DismissMessage();if(activity==Activity.Walk)ReturnHome();};
         Loaded+=delegate{placement.Restore();};
         Closing+=(s,e)=>{if(!quitting){e.Cancel=true;HideWidget();}};
         Closed+=delegate{placement.Dispose();};

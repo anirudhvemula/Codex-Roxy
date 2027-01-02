@@ -8,9 +8,9 @@ using System.Windows.Media.Imaging;
 
 partial class Roxy
 {
-    enum Activity { Typing, Watch, Walk, Wave, Tilt, Bounce, Look, Groove, Inspect, Coffee, Nap, Attention, Happy }
+    enum Activity { Typing, Wait, Sleep, Fetch, Watch, Walk, Wave, Tilt, Bounce, Look, Groove, Inspect, Coffee, Nap, Attention, Happy }
     readonly Queue<Activity> upcoming = new Queue<Activity>();
-    readonly Stopwatch codingTime = new Stopwatch();
+    readonly Stopwatch homeTime = new Stopwatch();
     readonly BitmapSource[,] sprites = new BitmapSource[11,8];
     readonly BitmapSource[] laptop = new BitmapSource[6];
     static readonly int[] typeDelay = {180,190,200,130,180,400};
@@ -34,6 +34,11 @@ partial class Roxy
         return result;
     }
     static readonly Dictionary<Activity,Pose[]> breaks = new Dictionary<Activity,Pose[]> {
+        { Activity.Fetch, new[] {
+            new Pose(8,1,350), new Pose(8,2,300), new Pose(0,0,200), new Pose(0,0,200),
+            new Pose(3,1,400), new Pose(3,2,600), new Pose(3,3,300), new Pose(3,2,650),
+            new Pose(0,0,1200), new Pose(0,2,120), new Pose(0,3,135), new Pose(0,4,120),
+            new Pose(0,0,2050), new Pose(3,1,500), new Pose(3,2,950) } },
         { Activity.Coffee, new[] {
             new Pose(8,1,440), new Pose(8,2,200), new Pose(0,2,180), new Pose(0,3,500),
             new Pose(0,3,480), new Pose(0,3,460), new Pose(0,2,260), new Pose(0,0,220),
@@ -78,7 +83,7 @@ partial class Roxy
         upcoming.Enqueue(Activity.Watch);
         upcoming.Enqueue(Activity.Walk);
         upcoming.Enqueue(Activity.Coffee);
-        Step();
+        ReturnHome();
     }
     Activity NextActivity()
     {
@@ -93,21 +98,22 @@ partial class Roxy
         }
         return upcoming.Dequeue();
     }
-    void ResumeTyping()
+    void ReturnHome()
     {
-        activity=Activity.Typing;
+        activity=Home;
+        DescribeMood();
         props.Source=null;
         if(walk!=null){walk.Close();walk=null;}
         dog.Opacity=1;dog.RenderTransform=Transform.Identity;
-        frame=0;codingTime.Restart();
+        frame=0;homeTime.Restart();
         Step();
     }
     void TakeBreak(Activity what)
     {
-        if(!IsVisible || quitting || round!=null || what==Activity.Typing)return;
-        if(walk!=null)ResumeTyping();
+        if(!IsVisible || quitting || round!=null || exhausted || what==Activity.Typing)return;
+        if(walk!=null)ReturnHome();
         props.Source=null;
-        codingTime.Reset();
+        homeTime.Reset();
         nextBreakMs=random.Next(22000,46001);
         activity=what;frame=0;
         if(what==Activity.Walk) {
@@ -119,24 +125,38 @@ partial class Roxy
     }
     void Step()
     {
+        if((activity==Activity.Typing || activity==Activity.Wait) && round==null &&
+           frame==0 && homeTime.ElapsedMilliseconds>=nextBreakMs) {
+            TakeBreak(NextActivity());return;
+        }
         if(activity==Activity.Typing) {
-            if(round==null && frame==0 && codingTime.ElapsedMilliseconds>=nextBreakMs) {
-                TakeBreak(NextActivity());return;
-            }
             dog.Source=laptop[frame];
             anim.Interval=TimeSpan.FromMilliseconds(round!=null&&!round.Finished?105:typeDelay[frame]);
             frame=(frame+1)%laptop.Length;
+        } else if(activity==Activity.Wait) {
+            var idle=breaks[Activity.Watch];
+            ShowPose(idle[frame],Activity.Watch,frame);
+            frame=(frame+1)%idle.Length;
+        } else if(activity==Activity.Sleep) {
+            // A droopy look, then slow breathing. Peek at the countdown once a minute.
+            if(frame<4)ShowPose(new Pose(5,frame,frame==0?1200:480),Activity.Watch,frame);
+            else ShowPose(new Pose(0,3,325),Activity.Nap,frame-4);
+            frame=(frame+1)%196;
         } else if(activity==Activity.Walk) {
             if(walk.Advance())anim.Interval=TimeSpan.FromMilliseconds(25);
-            else ResumeTyping();
+            else ReturnHome();
         } else {
             Pose[] clip=breaks[activity];
-            if(frame>=clip.Length){ResumeTyping();return;}
-            var pose=clip[frame++];
-            dog.RenderTransform=PoseTransform(activity,frame-1);
-            props.Source=DrawProps(activity,frame-1);
-            dog.Source=sprites[pose.Row,pose.Column];
-            anim.Interval=TimeSpan.FromMilliseconds(pose.Delay);
+            if(frame>=clip.Length){ReturnHome();return;}
+            ShowPose(clip[frame],activity,frame);
+            frame++;
         }
+    }
+    void ShowPose(Pose pose,Activity action,int index)
+    {
+        dog.RenderTransform=PoseTransform(action,index);
+        props.Source=DrawProps(action,index);
+        dog.Source=sprites[pose.Row,pose.Column];
+        anim.Interval=TimeSpan.FromMilliseconds(pose.Delay);
     }
 }

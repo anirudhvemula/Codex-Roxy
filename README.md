@@ -27,11 +27,19 @@ Quit any running copy before updating. Both downloads are unsigned, so Windows m
 
 **Where did the dog go?** Roxy opens at his saved spot, or near the bottom right on first launch. He keeps a tray icon near the clock and stays off the taskbar. Click the tray icon to hide or show him. Launching the EXE again brings him back without creating a second dog.
 
+## Throw a prompt. He’ll fetch.
+
+![Roxy waiting, fetching a prompt, coding and napping when the limit runs out](assets/Moods.png)
+
+* **Waiting for you** — Roxy puts the laptop away. After about 12 seconds he fetches a tiny terminal tennis ball. “I know fetch. You know prompts. Team up?” Hover to give him a pet. He’ll wait at least three minutes between invitations, and repeats only while you’re active. Uncheck **Prompt nudges** in the tray for quiet company.
+* **ChatGPT working** — Back to the laptop, with his usual short breaks. A new response clears his invitation even if he’s mid-fetch.
+* **Out of prompts** — At 100% of either reported limit, Roxy gives you the sad eyes and gets under his blanket. The meters keep counting down. He wakes when a refresh clears all exhausted windows. You can still challenge him to a local typing race.
+
+Right-click the tray icon to see his current state. While the widget is visible and has capacity, Roxy checks the Windows ChatGPT or Codex desktop composer roughly every two seconds via Windows UI Automation. He looks for the prompt control and buttons such as **Stop**, **Send** and **Dictate**. He doesn’t read drafts, chat messages or browser tabs. He can only see the exposed composer, so background threads, other languages and app layout changes can affect detection. If he can’t identify the controls, he stands by without typing or nudging.
+
 ## Mandatory walk breaks
 
-About nine seconds after launch, Roxy puts the laptop down and stares at you. He has reviewed your code. He has questions.
-
-He’ll take a short walk on his next break. After that, he mixes in head tilts, jumps, waves, glances around the room and little headphone bobs between stretches of coding. His walks stay on the current monitor. The meters stay put, and you can click through him while he walks.
+Roxy still takes walks, tilts his head, jumps, waves, looks around the room and bobs to his headphones. His walks stay on the current monitor. The meters stay put, and you can click through him while he walks.
 
 Right-click his tray icon and choose **Take a break** to try the tricks yourself. **Race Roxy** brings him back to the keyboard immediately. Hiding the widget pauses the animations. The tray menu still has the usage meters, reset timers, sound controls and **Quit Roxy**.
 
@@ -106,7 +114,7 @@ The script builds the app with the Windows .NET Framework compiler. It copies Ro
 
 To build the MSI and checksums, extract the [WiX 3.14.1 binaries](https://github.com/wixtoolset/wix3/releases/tag/wix3141rtm) and run `.\package.ps1 -WixBin 'C:\path\to\wix'` with the folder containing `candle.exe` and `light.exe`. The three release files are written to `bin`.
 
-Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions.
+Run `.\tests\activities.ps1` to open a temporary muted widget and check the animations, walk routes, tray controls, idle time, reminders, jokes and race interruptions. The test also uses a mock composer and simulated account limits to check waiting, working, sleep and recovery.
 
 ## Uninstall
 

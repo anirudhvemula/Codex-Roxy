@@ -6,7 +6,8 @@ using System.Web.Script.Serialization;
 
 internal sealed class SoundSettings
 {
-    public SoundSettings() { BreakMinutes=50; DogJokes=true; }
+    public SoundSettings() { BreakMinutes=50; DogJokes=true; PromptNudges=true; }
+    public bool PromptNudges { get; set; }
     public bool DogJokes { get; set; }
     public int BreakMinutes { get; set; }
     public bool Muted { get; set; }
@@ -67,10 +68,10 @@ internal sealed class SoundSettings
                 || s.Observe(false,99,200,102) || !s.Observe(true,93,700,103)
                 || s.Observe(false,null,null,104) || s.Observe(true,99,700,105))
                 throw new Exception("Independent threshold checks failed");
-            s.Muted = true; s.BreakMinutes=90; s.DogJokes=false;
+            s.Muted = true; s.BreakMinutes=90; s.DogJokes=false; s.PromptNudges=false;
             if (!s.Save(file)) throw new Exception("Mute save failed");
             s = Load(file);
-            if (s.BreakMinutes!=90 || s.DogJokes) throw new Exception("Companion preferences lost");
+            if (s.BreakMinutes!=90 || s.DogJokes || s.PromptNudges) throw new Exception("Companion preferences lost");
             if (!s.Muted || s.Allows("bark") || s.Allows("keys") || s.Allows("toy")
                 || s.Observe(false,92,200,106) || s.Observe(false,100,200,201)
                 || !s.Observe(false,91,400,202)) throw new Exception("Mute or rollover failed");

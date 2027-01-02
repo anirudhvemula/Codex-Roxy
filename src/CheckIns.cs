@@ -69,6 +69,7 @@ partial class Roxy
     }
     void DismissMessage()
     {
+        invitationOpen=false;
         speechTimer.Stop();
         bubble.IsOpen=false;
     }
@@ -83,7 +84,7 @@ partial class Roxy
     }
     void TellJoke()
     {
-        if(quitting || !IsVisible || round!=null)return;
+        if(quitting || !IsVisible || round!=null || exhausted)return;
         int next;
         do{next=random.Next(jokes.Length);}while(next==lastJoke);
         lastJoke=next;
@@ -93,26 +94,42 @@ partial class Roxy
     }
     void CheckIn()
     {
-        if(!IsVisible || (sounds.BreakMinutes==0 && !sounds.DogJokes)){
+        if(!IsVisible || exhausted || (sounds.BreakMinutes==0 && !sounds.DogJokes && !sounds.PromptNudges)){
             active.Clear();return;
         }
         var input=new LastInput { Size=(uint)Marshal.SizeOf(typeof(LastInput)) };
         if(!GetLastInputInfo(ref input))return;
         uint now=unchecked((uint)Environment.TickCount);
         if(active.Sample(now,unchecked(now-input.Tick)))ConsiderMessage();
+        else if(firstInvitation)ConsiderInvitation();
+    }
+    void ConsiderInvitation()
+    {
+        if(activity==Activity.Wait && !bubble.IsOpen && !menu.Visible &&
+           lifetime.ElapsedMilliseconds>=Math.Max(nextInvitation,quietUntil))Invite();
     }
     void ConsiderMessage()
     {
-        if(!IsVisible || round!=null || activity!=Activity.Typing || bubble.IsOpen || menu.Visible)return;
+        if(!IsVisible || exhausted || round!=null || activity!=Home || bubble.IsOpen || menu.Visible)return;
         if(sounds.BreakMinutes>0 && active.Work>=sounds.BreakMinutes*60000L){
             active.Work=0;
+            quietUntil=lifetime.ElapsedMilliseconds+300000;
             ResetJokes();
             TakeBreak(Activity.Coffee);
             Say(sounds.BreakMinutes+" active minutes! Let’s stretch our legs and grab some water.",14);
         }else if(sounds.DogJokes && active.Humor>=jokeDelay)TellJoke();
+        else ConsiderInvitation();
     }
     void AddCompanionMenu()
     {
+        var nudge=new Forms.ToolStripMenuItem("Prompt nudges"){
+            Checked=sounds.PromptNudges, CheckOnClick=true, Name="PromptNudges"};
+        nudge.Click+=delegate{
+            sounds.PromptNudges=nudge.Checked;
+            if(!nudge.Checked && invitationOpen){DismissMessage();ReturnHome();}
+            ScheduleInvitation();SaveSound();
+        };
+        menu.Items.Add(nudge);
         var reminders=new Forms.ToolStripMenuItem("Break reminders"){Name="Reminders"};
         foreach(int minutes in new[]{30,50,90,0}){
             int interval=minutes;

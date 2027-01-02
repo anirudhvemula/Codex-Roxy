@@ -1,0 +1,104 @@
+using System;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
+using System.Windows.Controls;
+using System.Windows.Interop;
+
+partial class Roxy
+{
+    // Exercise real UI Automation with synthetic controls. No access to personal chats.
+    sealed class PromptBox:TextBox
+    {
+        protected override AutomationPeer OnCreateAutomationPeer(){return new PromptPeer(this);}
+        sealed class PromptPeer:TextBoxAutomationPeer
+        {
+            internal PromptPeer(TextBox box):base(box){}
+            protected override string GetClassNameCore(){return "ProseMirror";}
+        }
+    }
+    static async Task CheckComposer()
+    {
+        var w=new Window {ShowInTaskbar=false,ShowActivated=false,Title="Roxy status test",
+            Width=235,Height=155,WindowStartupLocation=WindowStartupLocation.CenterScreen};
+        var root=new StackPanel();
+        var box=new GroupBox { Header="Composer" };
+        var panel=new StackPanel();
+        panel.Children.Add(new PromptBox());
+        var action=new Button {Content="Send"};
+        panel.Children.Add(new Button {Content="Dictate"});
+        panel.Children.Add(action);
+        box.Content=panel;
+        root.Children.Add(new Button {Content="Stop"});
+        root.Children.Add(box);
+        w.Content=root;
+        w.Show();
+        try{
+            IntPtr handle=new WindowInteropHelper(w).Handle;
+            Func<ChatActivity.State> probe=()=>ChatActivity.Inspect(AutomationElement.FromHandle(handle));
+            await Task.Delay(150);
+            Require(await Task.Run(probe)==ChatActivity.State.Waiting,"Send is idle despite unrelated Stop button");
+            action.Content="Stop";
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Working,"Composer Stop overrides Dictate");
+            action.Content="Queue";
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Working,"Queued input while working");
+            root.Children.Remove(box);
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Unknown,"No composer is unconfirmed");
+        }finally{w.Close();}
+    }
+    async Task CheckMoods()
+    {
+        await CheckComposer();
+        sounds.DogJokes=false;sounds.PromptNudges=true;
+        ShowWidget();
+        nextInvitation=quietUntil=0;ConsiderMessage();
+        Require(activity==Activity.Wait && !bubble.IsOpen,"No typing or begging without a chat signal");
+        SetChat(ChatActivity.State.Waiting);
+        ConsiderMessage();
+        Require(activity==Activity.Wait && !bubble.IsOpen,"Give the user time to read");
+        nextInvitation=0;ConsiderMessage();
+        Require(activity==Activity.Fetch && props.Source!=null && bubble.IsOpen,"Fetch a prompt");
+        Greet();
+        Require(activity==Activity.Happy,"Pet the prompt retriever");
+        ReturnHome();DismissMessage();ConsiderMessage();
+        Require(activity==Activity.Wait && !bubble.IsOpen,"No repeated prompt during cooldown");
+        quietUntil=0;sounds.PromptNudges=false;ConsiderMessage();
+        Require(activity==Activity.Wait && !bubble.IsOpen,"Optional prompt nudges");
+        sounds.PromptNudges=true;ConsiderMessage();
+        SetChat(ChatActivity.State.Working);
+        Require(activity==Activity.Typing && dog.Source==laptop[0] && !bubble.IsOpen && props.Source==null,
+            "New prompt clears invitation and resumes typing");
+        TakeBreak(Activity.Walk);SetChat(ChatActivity.State.Waiting);
+        Require(walk==null && activity==Activity.Wait,"Finish work during a walk");
+        TakeBreak(Activity.Coffee);
+        for(int i=0;i<breaks[Activity.Coffee].Length;i++)Step();
+        Require(activity==Activity.Wait,"After coffee the idle puppy keeps waiting");
+        SetChat(ChatActivity.State.Working);
+        var a=new Bucket{usedPercent=99,resetsAt=200};
+        var b=new Bucket{usedPercent=70,resetsAt=500};
+        SetLimits(a,b,100);
+        Require(activity==Activity.Typing,"99 percent is still available");
+        a.usedPercent=100;SetLimits(a,b,100);
+        Require(activity==Activity.Sleep && dog.Source==sprites[5,0] && bubble.IsOpen,"Exhaustion starts with a sad look");
+        for(int n=0;n<4;n++)Step();
+        Require(props.Source!=null && dog.Source==sprites[0,3],"Tuck into blanket");
+        SetChat(ChatActivity.State.Waiting);TakeBreak(Activity.Walk);Greet();Invite();
+        Require(activity==Activity.Sleep && walk==null,"No nudges or walks during a limit nap");
+        b.usedPercent=100;SetLimits(a,b,101);SetLimits(a,b,200);
+        Require(activity==Activity.Sleep,"Wait for both limits to reset");
+        HideWidget();ShowWidget();
+        Require(activity==Activity.Sleep,"Sleep survives hide and reopen");
+        SetChat(ChatActivity.State.Working);SetLimits(a,b,500);
+        Require(activity==Activity.Typing && props.Source==null,"Expired readings permit work again");
+        SetChat(ChatActivity.State.Waiting);StartRace();
+        SetLimits(null,new Bucket{usedPercent=100},600);
+        Require(activity==Activity.Typing && round!=null,"A manual race remains playable");
+        EndRace();Require(activity==Activity.Sleep,"Return from the race to a weekly limit nap");
+        SetLimits(null,new Bucket{usedPercent=1},700);
+        Require(activity==Activity.Wait,"Wake to idle when capacity returns");
+    }
+}

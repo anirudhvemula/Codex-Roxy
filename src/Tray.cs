@@ -22,6 +22,7 @@ partial class Roxy
     Drawing.Icon icon;
     Drawing.Icon warning;
     readonly Forms.ToolStripMenuItem reading = new Forms.ToolStripMenuItem { Enabled=false };
+    readonly Forms.ToolStripMenuItem moodLine = new Forms.ToolStripMenuItem { Enabled=false };
     readonly Forms.ToolStripMenuItem shortSummary = new Forms.ToolStripMenuItem();
     readonly Forms.ToolStripMenuItem weeklySummary = new Forms.ToolStripMenuItem();
     SoundPlayer player;
@@ -73,6 +74,7 @@ partial class Roxy
     void RefreshMenu()
     {
         reading.Text="Codex  ·  "+status.Text;
+        moodLine.Text="Roxy  ·  "+MoodText;
         shortSummary.Text="5-hour    "+five.Summary;
         weeklySummary.Text="Weekly   "+week.Summary;
     }
@@ -143,6 +145,7 @@ partial class Roxy
         icon=new Drawing.Icon(iconData,32,32);
         warning=WarningIcon(icon);
         tray=new Forms.NotifyIcon { Icon=icon, ContextMenuStrip=menu };
+        menu.Items.Add(moodLine);
         menu.Items.Add(reading);
         foreach (var line in new[]{shortSummary,weeklySummary}) {
             line.Click+=delegate{EndRace();ShowWidget();};
@@ -173,20 +176,26 @@ partial class Roxy
         menu.Opening+=delegate{
             RefreshMenu();
             toggle.Text=IsVisible?"Hide Roxy":"Show Roxy";
-            play.Enabled=round==null;
+            play.Enabled=round==null && !exhausted;
             test.Enabled=!sounds.Muted;
         };
         tray.MouseClick+=(s,e)=>{ if(e.Button==Forms.MouseButtons.Left)ToggleWidget(); };
         tray.BalloonTipClicked+=delegate{EndRace();ShowWidget();};
         UpdateSoundControls(); tray.Visible=true;
         ambience.Tick+=delegate{
-            if(IsVisible && round==null && activity!=Activity.Nap)PlayCue(activity!=Activity.Typing||random.Next(4)==0?"toy":"keys");
+            if(IsVisible && round==null && !exhausted && activity!=Activity.Nap)
+                PlayCue(activity!=Activity.Typing||random.Next(4)==0?"toy":"keys");
             ambience.Interval=TimeSpan.FromMinutes(random.Next(5,13));
         };
         ambience.Interval=TimeSpan.FromMinutes(random.Next(5,13));
         IsVisibleChanged+=delegate{
-            if(IsVisible){ResumeTyping();anim.Start();ambience.Start();}
-            else {DismissMessage();anim.Stop();ambience.Stop();ResumeTyping();codingTime.Reset();}
+            if(IsVisible){
+                ReturnHome();ScheduleInvitation();anim.Start();ambience.Start();CheckChat();
+            }else {
+                DismissMessage();anim.Stop();ambience.Stop();
+                chat=ChatActivity.State.Unknown;nextProbe=0;
+                ReturnHome();homeTime.Reset();
+            }
         };
         ticker.Start();refresh.Start();
     }
@@ -195,7 +204,7 @@ partial class Roxy
         if(quitting)return;
         quitting=true;
         DismissMessage();
-        if(walk!=null)ResumeTyping();
+        if(walk!=null)ReturnHome();
         ticker.Stop();refresh.Stop();anim.Stop();raceTimer.Stop();ambience.Stop();
         if (tray!=null) {tray.Visible=false; tray.Dispose(); tray=null; }
         if (menu!=null)menu.Dispose();

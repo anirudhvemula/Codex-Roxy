@@ -16,8 +16,8 @@ partial class Roxy
     }
     void Greet()
     {
-        if(activity==Activity.Attention)TakeBreak(Activity.Happy);
-        else if(activity==Activity.Typing)TakeBreak(Activity.Wave);
+        if(activity==Activity.Attention || activity==Activity.Fetch)TakeBreak(Activity.Happy);
+        else if(activity==Activity.Typing || activity==Activity.Wait)TakeBreak(Activity.Wave);
     }
     static Transform PoseTransform(Activity action,int index)
     {
@@ -30,12 +30,13 @@ partial class Roxy
     // Same view box as the embedded animation frames, independent of screen DPI.
     static ImageSource DrawProps(Activity action,int index)
     {
-        if(action!=Activity.Coffee && action!=Activity.Nap &&
+        if(action!=Activity.Coffee && action!=Activity.Nap && action!=Activity.Fetch &&
            action!=Activity.Attention && action!=Activity.Happy)return null;
         var art=new DrawingGroup();
         using(var dc=art.Open()){
             dc.DrawRectangle(Brushes.Transparent,null,new Rect(0,0,192,208));
             if(action==Activity.Coffee)DrawCoffee(dc,index);
+            if(action==Activity.Fetch)DrawBall(dc,index);
             if(action==Activity.Nap)DrawNap(dc,index);
             if(action==Activity.Attention || action==Activity.Happy){
                 bool happy=action==Activity.Happy;
@@ -53,6 +54,21 @@ partial class Roxy
             }
         }
         art.Freeze();return new DrawingImage(art);
+    }
+    static void DrawBall(DrawingContext dc,int index)
+    {
+        // Bounce up from the floor, then settle just below his nose.
+        double[] x={151,131,112,96}, y={181,147,119,128};
+        int step=Math.Min(index,3);
+        dc.PushTransform(new TranslateTransform(x[step],y[step]));
+        dc.PushTransform(new RotateTransform(index<4?(index-3)*38:0));
+        dc.DrawEllipse(ColorOf("008A8C"),new Pen(ColorOf("302826"),3),new Point(),22,22);
+        dc.DrawGeometry(ColorOf("0EA6A7"),null,Geometry.Parse("M -19,0 A 19,19 0 0 1 18,-5 Q 9,14 -19,0 Z"));
+        dc.DrawGeometry(null,new Pen(ColorOf("AEF5C7"),2.6),
+            Geometry.Parse("M -16,-12 Q 0,-6 16,-12 M -16,12 Q 0,6 16,12"));
+        dc.DrawGeometry(null,new Pen(Brushes.White,3.3),
+            Geometry.Parse("M -11,-6 L -4,0 -11,6 M 0,5 L 11,5"));
+        dc.Pop();dc.Pop();
     }
     static void DrawHeart(DrawingContext dc,double x,double y,double size)
     {

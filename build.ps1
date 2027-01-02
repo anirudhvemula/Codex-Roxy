@@ -3,7 +3,7 @@ $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $wpf = Join-Path (Split-Path -Parent $compiler) 'WPF'
 $refs = @('/r:System.Web.Extensions.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll',
           '/r:System.Xaml.dll', "/r:$wpf\PresentationCore.dll", "/r:$wpf\PresentationFramework.dll",
-          "/r:$wpf\WindowsBase.dll")
+          "/r:$wpf\WindowsBase.dll", "/r:$wpf\UIAutomationClient.dll", "/r:$wpf\UIAutomationTypes.dll")
 $frames = @("/res:$PSScriptRoot\assets\spritesheet.png,poses.png")
 $frames += foreach ($n in 0..5) {
     "/res:$PSScriptRoot\assets\type$n.png,typing$n"
