@@ -193,7 +193,7 @@ partial class Roxy
                 ReturnHome();ScheduleInvitation();anim.Start();ambience.Start();CheckChat();
             }else {
                 DismissMessage();anim.Stop();ambience.Stop();
-                chat=ChatActivity.State.Unknown;nextProbe=0;
+                chat=ChatActivity.State.Unknown;
                 ReturnHome();homeTime.Reset();
             }
         };

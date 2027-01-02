@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
 
-// Inspect only controls in the desktop composer. Do not request edit values,
+// Inspect desktop composer controls and the live thread activity button. No edit values,
 // chat text, window titles, screenshots, or keyboard events.
 internal static class ChatActivity
 {
@@ -13,6 +13,27 @@ internal static class ChatActivity
         new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Edit),
         new PropertyCondition(AutomationElement.ClassNameProperty,"ProseMirror"));
     static readonly Condition Button=new PropertyCondition(AutomationElement.ControlTypeProperty,ControlType.Button);
+    static readonly Condition VisibleButton=new AndCondition(Button,
+        new PropertyCondition(AutomationElement.IsOffscreenProperty,false));
+
+    // Modal dialogs can remove the composer from the accessibility tree while
+    // the live task indicator remains. Ignore historical steps and unrelated dialogs.
+    static bool LiveTask(AutomationElement window)
+    {
+        foreach(AutomationElement button in window.FindAll(TreeScope.Descendants,VisibleButton)){
+            if(!button.Current.ClassName.StartsWith("absolute inset-0 cursor-interaction rounded-md bg-transparent",
+                StringComparison.Ordinal))continue;
+            var parent=TreeWalker.ControlViewWalker.GetParent(button);
+            if(parent==null || !(" "+parent.Current.ClassName+" ").Contains(" thread-scroll-container "))continue;
+            switch(button.Current.Name.Trim().ToLowerInvariant()){
+                case "thinking": case "working": case "generating": case "answering":
+                case "running command": case "running commands": case "writing code":
+                case "reading files": case "editing files": case "searching": case "analyzing":
+                    return true;
+            }
+        }
+        return false;
+    }
 
     internal static State Classify(string label)
     {
@@ -41,6 +62,7 @@ internal static class ChatActivity
                     result=state;
             }
         }
+        if(result==State.Unknown && LiveTask(window))return State.Working;
         return result;
     }
 

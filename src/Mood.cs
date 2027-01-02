@@ -8,7 +8,7 @@ partial class Roxy
     ChatActivity.State chat;
     bool exhausted, isolatedInstance, checkingChat, firstInvitation, invitationOpen;
     readonly Stopwatch lifetime=Stopwatch.StartNew();
-    long nextProbe, lastReading, nextInvitation, quietUntil;
+    long lastReading, nextInvitation, quietUntil;
     int lastLine=-1;
     static readonly string[] invitations={
         "I know fetch. You know prompts. Team up?",
@@ -47,9 +47,8 @@ partial class Roxy
         long now=lifetime.ElapsedMilliseconds;
         if(chat!=ChatActivity.State.Unknown && now-lastReading>10000)
             SetChat(ChatActivity.State.Unknown);
-        if(checkingChat || now<nextProbe)return;
+        if(checkingChat)return;
         checkingChat=true;
-        nextProbe=now+2000;
         ChatActivity.State found;
         try {found=await Task.Run(()=>ChatActivity.Read());}
         catch(Exception){found=ChatActivity.State.Unknown;}

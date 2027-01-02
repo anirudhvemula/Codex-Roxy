@@ -35,7 +35,9 @@ Quit any running copy before updating. Both downloads are unsigned, so Windows m
 * **ChatGPT working** — Back to the laptop, with his usual short breaks. A new response clears his invitation even if he’s mid-fetch.
 * **Out of prompts** — At 100% of either reported limit, Roxy gives you the sad eyes and gets under his blanket. The meters keep counting down. He wakes when a refresh clears all exhausted windows. You can still challenge him to a local typing race.
 
-Right-click the tray icon to see his current state. While the widget is visible and has capacity, Roxy checks the Windows ChatGPT or Codex desktop composer roughly every two seconds via Windows UI Automation. He looks for the prompt control and buttons such as **Stop**, **Send** and **Dictate**. He doesn’t read drafts, chat messages or browser tabs. He can only see the exposed composer, so background threads, other languages and app layout changes can affect detection. If he can’t identify the controls, he stands by without typing or nudging.
+Right-click the tray icon to see his current state. While the widget is visible and has capacity, Roxy checks the Windows ChatGPT or Codex desktop app about once a second via Windows UI Automation. He looks for the prompt control and buttons such as **Stop**, **Send** and **Dictate**. If a dialog hides those controls, he checks for a live task indicator such as **Thinking** or **Running command** in the thread.
+
+Roxy doesn’t read drafts, chat messages or browser tabs. Background threads, other languages and app layout changes can affect detection. If he can’t identify either signal, he stands by without typing or nudging.
 
 ## Mandatory walk breaks
 

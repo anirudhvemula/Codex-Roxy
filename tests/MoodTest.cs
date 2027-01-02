@@ -18,6 +18,24 @@ partial class Roxy
             protected override string GetClassNameCore(){return "ProseMirror";}
         }
     }
+    sealed class ThreadArea:GroupBox
+    {
+        protected override AutomationPeer OnCreateAutomationPeer(){return new ThreadPeer(this);}
+        sealed class ThreadPeer:GroupBoxAutomationPeer
+        {
+            internal ThreadPeer(GroupBox box):base(box){}
+            protected override string GetClassNameCore(){return "panel thread-scroll-container peer/transcript";}
+        }
+    }
+    sealed class TaskIndicator:Button
+    {
+        protected override AutomationPeer OnCreateAutomationPeer(){return new IndicatorPeer(this);}
+        sealed class IndicatorPeer:ButtonAutomationPeer
+        {
+            internal IndicatorPeer(Button button):base(button){}
+            protected override string GetClassNameCore(){return "absolute inset-0 cursor-interaction rounded-md bg-transparent focus-visible:ring-2";}
+        }
+    }
     static async Task CheckComposer()
     {
         var w=new Window {ShowInTaskbar=false,ShowActivated=false,Title="Roxy status test",
@@ -48,6 +66,24 @@ partial class Roxy
             root.Children.Remove(box);
             w.UpdateLayout();
             Require(await Task.Run(probe)==ChatActivity.State.Unknown,"No composer is unconfirmed");
+            var indicator=new TaskIndicator {Content="Running command"};
+            root.Children.Add(indicator);
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Unknown,"Unrelated progress is ignored");
+            root.Children.Remove(indicator);
+            root.Children.Add(new ThreadArea {Content=indicator});
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Working,"Running command with obscured composer");
+            indicator.Content="Thinking";
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Working,"Thinking with obscured composer");
+            indicator.Content="Worked for 30s";
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Unknown,"Completed task does not keep Roxy typing");
+            root.Children.Clear();root.Children.Add(box);
+            action.Content="Send";
+            w.UpdateLayout();
+            Require(await Task.Run(probe)==ChatActivity.State.Waiting,"Idle after the dialog closes");
         }finally{w.Close();}
     }
     async Task CheckMoods()
